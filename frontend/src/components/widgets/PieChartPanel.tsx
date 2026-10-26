@@ -67,8 +67,7 @@ export function PieChartPanel({ datasets }: Props) {
         </div>
         <div className="w-full min-w-[160px] sm:w-[200px]">
           <SearchableCombobox
-            label="Veri"
-            placeholder="Veri seç…"
+            placeholder="Seçin…"
             options={options}
             value={datasetId}
             onChange={setDatasetId}

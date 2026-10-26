@@ -6,7 +6,7 @@ export type ComboboxOption = {
 };
 
 type Props = {
-  label: string;
+  label?: string;
   options: ComboboxOption[];
   value: string | null;
   onChange: (value: string | null) => void;
@@ -92,9 +92,11 @@ export function SearchableCombobox({
 
   return (
     <div ref={rootRef} className="relative">
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-[var(--panel-muted)]">
-        {label}
-      </label>
+      {label ? (
+        <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-[var(--panel-muted)]">
+          {label}
+        </label>
+      ) : null}
 
       <div
         className={[
@@ -109,6 +111,7 @@ export function SearchableCombobox({
           ref={inputRef}
           id={id}
           role="combobox"
+          aria-label={label || placeholder}
           aria-expanded={open}
           aria-controls={`${id}-list`}
           autoComplete="off"
