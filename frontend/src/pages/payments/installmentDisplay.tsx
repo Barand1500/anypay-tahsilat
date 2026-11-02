@@ -228,7 +228,7 @@ export function SelectedInstallmentSummary({
 }: SelectedSummaryProps) {
   return (
     <div
-      className="install-card-selected relative mt-3 min-h-[148px] overflow-visible rounded-xl border p-4 text-left"
+      className="install-card-selected relative mb-3 mt-3 min-h-[148px] overflow-visible rounded-xl border p-4 text-left"
       aria-label="Seçili taksit"
     >
       <InstallmentPlanCardBody

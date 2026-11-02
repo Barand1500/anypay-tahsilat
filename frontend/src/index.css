@@ -566,46 +566,18 @@ html[data-theme='dark'] .log-chip--other {
   }
 }
 
-/* Sidebar — kitap kenarı aktif göstergesi (içbükey köşe); renk = vurgu */
+/* Sidebar — aktif öge göstergesi: sade yuvarlak pill (içbükey köşe yok); renk = vurgu */
 .sidebar-active-pill {
   pointer-events: none;
   position: absolute;
   z-index: 0;
   background: var(--sidebar-active-bg);
-  border-radius: 18px 0 0 18px;
-}
-
-.sidebar-active-pill::before,
-.sidebar-active-pill::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  width: 14px;
-  height: 14px;
-  background: transparent;
-}
-
-.sidebar-active-pill::before {
-  top: -14px;
-  border-bottom-right-radius: 14px;
-  box-shadow: 4px 4px 0 4px var(--sidebar-active-bg);
-}
-
-.sidebar-active-pill::after {
-  bottom: -14px;
-  border-top-right-radius: 14px;
-  box-shadow: 4px -4px 0 4px var(--sidebar-active-bg);
-}
-
-/* Dar mod — yumuşak pill, içbükey yok */
-.sidebar-active-pill--compact {
   border-radius: 12px;
-  background: var(--nav-active-bg);
 }
 
-.sidebar-active-pill--compact::before,
-.sidebar-active-pill--compact::after {
-  display: none;
+/* Dar mod — yumuşak pill */
+.sidebar-active-pill--compact {
+  background: var(--nav-active-bg);
 }
 
 .sidebar-nav--compact a:hover {

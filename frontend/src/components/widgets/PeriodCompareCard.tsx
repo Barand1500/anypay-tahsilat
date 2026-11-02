@@ -37,26 +37,6 @@ export function PeriodCompareCard({
   const up = changePct >= 0;
   const [displayPct, setDisplayPct] = useState(changePct);
   const raf = useRef(0);
-  const many = banks.length > 3 || previousBanks.length > 3;
-  const pinKey = `anypay.periodPin.${title}`;
-  const [pinned, setPinned] = useState(() => {
-    try {
-      return localStorage.getItem(pinKey) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [hover, setHover] = useState(false);
-  const open = many && (pinned || hover);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(pinKey, pinned ? '1' : '0');
-    } catch {
-      /* yoksay */
-    }
-  }, [pinKey, pinned]);
-
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
@@ -81,8 +61,6 @@ export function PeriodCompareCard({
   return (
     <article
       className="panel-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--panel-line)] bg-[var(--panel-elevated)] p-4 shadow-[var(--panel-shadow)] transition duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--color-brand-500)_35%,var(--panel-line))] hover:shadow-[0_16px_40px_color-mix(in_srgb,var(--color-brand-500)_18%,transparent)]"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
     >
       <TrendArrow up={up} />
       <div className="relative z-10 flex items-start justify-between gap-2">
@@ -103,29 +81,15 @@ export function PeriodCompareCard({
         <div className="relative grid grid-cols-2 gap-2.5">
           <span className="pointer-events-none absolute bottom-1 left-1/2 top-1 w-px bg-[var(--panel-line)]" aria-hidden />
           {[
-            { label: previousBankLabel, rows: previousBanks, pin: false },
-            { label: currentBankLabel, rows: banks, pin: true },
+            { label: previousBankLabel, rows: previousBanks },
+            { label: currentBankLabel, rows: banks },
           ].map((column) => (
             <div key={column.label} className="min-w-0">
               <div className="mb-1 flex items-center justify-between gap-1">
                 <p className="min-w-0 truncate text-[10px] font-bold text-[var(--color-brand-700)]">{column.label}</p>
-                {column.pin && many && (hover || pinned) ? (
-                  <button
-                    type="button"
-                    aria-pressed={pinned}
-                    onClick={() => setPinned((v) => !v)}
-                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none transition duration-300 ${
-                      pinned
-                        ? 'bg-[var(--color-brand-600)] text-white'
-                        : 'text-[var(--panel-muted)] hover:text-[var(--panel-ink)]'
-                    }`}
-                  >
-                    {pinned ? 'Sabitlendi' : 'Sabitle'}
-                  </button>
-                ) : null}
               </div>
               <ul
-                className={`min-w-0 space-y-1 overflow-hidden transition-[max-height] duration-300 ease-out ${open ? 'max-h-[2400px]' : 'max-h-[5.15rem]'}`}
+                className="min-w-0 space-y-1"
               >
                 {column.rows.length ? (
                   column.rows.map((b) => <BankRow key={b.id || b.name} bank={b} />)
@@ -136,9 +100,6 @@ export function PeriodCompareCard({
             </div>
           ))}
         </div>
-        {many && !open ? (
-          <p className="mt-1 text-[10px] font-medium text-[var(--panel-muted)]">devamı var…</p>
-        ) : null}
       </div>
       {footer ? (
         <div className="mt-auto flex min-h-0 flex-col justify-end pt-3">{footer}</div>

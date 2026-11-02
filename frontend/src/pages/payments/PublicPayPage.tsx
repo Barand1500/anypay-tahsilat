@@ -994,15 +994,6 @@ export default function PublicPayPage() {
                         </p>
                       )}
 
-                      <button
-                        type="button"
-                        disabled={!payableAmount || payableAmount <= 0}
-                        onClick={() => setCompareOpen(true)}
-                        className="mt-auto w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        Taksit Seçenekleri
-                      </button>
-
                       {summaryRate ? (
                         <SelectedInstallmentSummary
                           rate={summaryRate}
@@ -1012,6 +1003,15 @@ export default function PublicPayPage() {
                           formatPct={formatMoneyTr}
                         />
                       ) : null}
+
+                      <button
+                        type="button"
+                        disabled={!payableAmount || payableAmount <= 0}
+                        onClick={() => setCompareOpen(true)}
+                        className="mt-auto w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        Taksit Seçenekleri
+                      </button>
                     </div>
                   </div>
                 </div>

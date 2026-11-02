@@ -136,13 +136,13 @@ export function Sidebar({ collapsed, onToggle }: Props) {
     const height = a.height;
 
     if (open) {
-      // Sağa yaslı kitap kenarı (içbükey köşe)
+      // Açık mod: iki yanda boşluklu yuvarlak pill
       const left = 12;
       const aside = asideRef.current;
       const asideBox = aside?.getBoundingClientRect();
       const width = asideBox
-        ? Math.max(0, asideBox.right - (navBox.left + left))
-        : Math.max(0, nav.clientWidth - left);
+        ? Math.max(0, asideBox.right - (navBox.left + left) - 12)
+        : Math.max(0, nav.clientWidth - left - 12);
       gsap.to(pill, {
         autoAlpha: 1,
         top,

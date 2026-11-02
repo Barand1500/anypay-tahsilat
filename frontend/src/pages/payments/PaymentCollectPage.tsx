@@ -624,16 +624,6 @@ export default function PaymentCollectPage() {
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  data-km-jump
-                  disabled={!amount || amount <= 0}
-                  onClick={() => setCompareOpen(true)}
-                  className="mt-auto w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  Taksit Seçenekleri
-                </button>
-
                 {selected && bank && installmentTouched && cardDigits.length >= 6 ? (
                   <SelectedInstallmentSummary
                     rate={selected}
@@ -643,6 +633,16 @@ export default function PaymentCollectPage() {
                     formatPct={formatMoneyTr}
                   />
                 ) : null}
+
+                <button
+                  type="button"
+                  data-km-jump
+                  disabled={!amount || amount <= 0}
+                  onClick={() => setCompareOpen(true)}
+                  className="mt-auto w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  Taksit Seçenekleri
+                </button>
               </div>
             </div>
           </div>
