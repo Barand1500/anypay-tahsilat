@@ -571,12 +571,13 @@ html[data-theme='dark'] .log-chip--other {
   pointer-events: none;
   position: absolute;
   z-index: 0;
-  background: var(--sidebar-active-bg);
-  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-brand-500) 16%, var(--sidebar-open-bg));
+  border-radius: 18px 0 0 18px;
 }
 
 /* Dar mod — yumuşak pill */
 .sidebar-active-pill--compact {
+  border-radius: 12px;
   background: var(--nav-active-bg);
 }
 

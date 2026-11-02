@@ -136,13 +136,13 @@ export function Sidebar({ collapsed, onToggle }: Props) {
     const height = a.height;
 
     if (open) {
-      // Açık mod: iki yanda boşluklu yuvarlak pill
+      // Açık mod: hover ile aynı şekil (soldan 12px, sağ kenara kadar)
       const left = 12;
       const aside = asideRef.current;
       const asideBox = aside?.getBoundingClientRect();
       const width = asideBox
-        ? Math.max(0, asideBox.right - (navBox.left + left) - 12)
-        : Math.max(0, nav.clientWidth - left - 12);
+        ? Math.max(0, asideBox.right - (navBox.left + left))
+        : Math.max(0, nav.clientWidth - left);
       gsap.to(pill, {
         autoAlpha: 1,
         top,
@@ -272,7 +272,7 @@ export function Sidebar({ collapsed, onToggle }: Props) {
     return [
       'relative z-[1] flex items-center gap-3 py-2.5 pl-7 pr-4 text-sm font-medium transition-colors select-none',
       isActive
-        ? 'is-nav-active text-[var(--sidebar-active-text)]'
+        ? 'is-nav-active text-[var(--color-brand-700)]'
         : 'text-[var(--sidebar-open-ink)]/90',
       drag ? 'cursor-grabbing' : 'cursor-grab',
     ].join(' ');
