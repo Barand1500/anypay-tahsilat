@@ -6,7 +6,11 @@ import {
   defaultInstallmentLayout,
   INSTALLMENT_TEXT_MAX,
   normalizeInstallmentLayout,
+  SIZE_OPTIONS,
+  STYLE_COLORS,
   type InstallmentLayout,
+  type InstallmentSize,
+  type InstallmentStyleKey,
 } from './installmentLayoutTypes';
 
 type Props = {
@@ -35,16 +39,18 @@ const SAMPLE_SELECTED: InstallmentRow = {
 type Row = {
   label: string;
   hint: string;
-  text: keyof InstallmentLayout['texts'];
+  text?: keyof InstallmentLayout['texts'];
   show?: keyof InstallmentLayout['show'];
+  style?: InstallmentStyleKey;
 };
 
 const ROWS: Row[] = [
+  { label: 'Taksit tutarı satırı', hint: 'Örn. 3 × 36.493,33 (her zaman görünür)', style: 'amount' },
+  { label: 'Toplam satırı', hint: 'Taksit tutarının altındaki toplam', text: 'total', style: 'total' },
+  { label: 'Vade farkı satırı', hint: 'Komisyonlu kutuların alt satırı', text: 'vade', show: 'vade', style: 'vade' },
+  { label: 'Büyük taksit rakamı', hint: 'Rakamın yanındaki yazı', text: 'watermarkLabel', show: 'watermark', style: 'watermarkLabel' },
   { label: 'Şerit', hint: 'Komisyonsuz kutuların köşesindeki şerit', text: 'ribbon', show: 'ribbon' },
   { label: 'Seçili etiketi', hint: 'Seçilen kutudaki küçük etiket', text: 'selectedPill', show: 'selectedPill' },
-  { label: 'Büyük taksit rakamı', hint: 'Rakamın yanındaki yazı', text: 'watermarkLabel', show: 'watermark' },
-  { label: 'Vade farkı satırı', hint: 'Komisyonlu kutuların alt satırı', text: 'vade', show: 'vade' },
-  { label: 'Toplam satırı', hint: 'Taksit tutarının altındaki toplam', text: 'total' },
 ];
 
 /** Ayarlar › Varsayılanlar › Taksit Planı Düzeni — yalnızca görünüm */
@@ -125,6 +131,7 @@ export function InstallmentLayoutSection({ value, onChange }: Props) {
                       <p className="truncate text-xs text-[var(--panel-muted)]">{row.hint}</p>
                     </div>
                   </div>
+                  {row.text ? (
                   <input
                     type="text"
                     data-km-jump
@@ -136,18 +143,38 @@ export function InstallmentLayoutSection({ value, onChange }: Props) {
                     onChange={(e) =>
                       onChange({
                         ...value,
-                        texts: { ...layout.texts, ...value.texts, [row.text]: e.target.value.slice(0, INSTALLMENT_TEXT_MAX) },
+                        texts: { ...layout.texts, ...value.texts, [row.text as string]: e.target.value.slice(0, INSTALLMENT_TEXT_MAX) },
                       })
                     }
                     className="w-full rounded-xl border border-[var(--panel-line)] bg-[var(--panel-elevated)] px-3 py-2 text-sm text-[var(--panel-ink)] outline-none transition focus:border-[var(--input-border-focus)] disabled:opacity-40 sm:w-48"
                   />
+                  ) : null}
+                  {row.style ? (
+                    <StyleControls
+                      disabled={!on}
+                      size={layout.styles[row.style].size}
+                      color={layout.styles[row.style].color}
+                      onSize={(size) =>
+                        onChange({
+                          ...value,
+                          styles: { ...layout.styles, [row.style as string]: { ...layout.styles[row.style as InstallmentStyleKey], size } },
+                        })
+                      }
+                      onColor={(color) =>
+                        onChange({
+                          ...value,
+                          styles: { ...layout.styles, [row.style as string]: { ...layout.styles[row.style as InstallmentStyleKey], color } },
+                        })
+                      }
+                    />
+                  ) : null}
                 </li>
               );
             })}
           </ul>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-[var(--panel-muted)]">
-              Taksit tutarı her zaman görünür. Yazıyı boş bırakırsan o yazı hiç görünmez.
+              Yazıyı boş bırakırsan o yazı hiç görünmez. Renk, seçili (mavi) kutuda uygulanmaz; yazılar orada beyaz kalır.
             </p>
             <button
               type="button"
@@ -190,6 +217,67 @@ export function InstallmentLayoutSection({ value, onChange }: Props) {
         <p className="mt-3 text-xs text-[var(--panel-muted)]">
           Örnek değerlerle gösterilir. Kaydet&apos;e basınca Hızlı Ödeme, Ödeme Al ve ödeme linkine uygulanır.
         </p>
+      </div>
+    </div>
+  );
+}
+
+function StyleControls({
+  size,
+  color,
+  disabled,
+  onSize,
+  onColor,
+}: {
+  size: InstallmentSize;
+  color: string;
+  disabled?: boolean;
+  onSize: (v: InstallmentSize) => void;
+  onColor: (v: string) => void;
+}) {
+  return (
+    <div className={['flex w-full flex-wrap items-center gap-x-4 gap-y-2 pl-14', disabled ? 'pointer-events-none opacity-40' : ''].join(' ')}>
+      <div className="inline-flex rounded-lg border border-[var(--panel-line)] bg-[var(--panel-elevated)] p-0.5">
+        {SIZE_OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            data-km-jump
+            aria-pressed={size === o.value}
+            onClick={() => onSize(o.value)}
+            className={[
+              'rounded-md px-2.5 py-1 text-xs font-semibold transition',
+              size === o.value
+                ? 'bg-[var(--color-brand-600)] text-white'
+                : 'text-[var(--panel-muted)] hover:text-[var(--panel-ink)]',
+            ].join(' ')}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-1.5" role="group" aria-label="Yazı rengi">
+        {STYLE_COLORS.map((c) => (
+          <button
+            key={c.value || 'default'}
+            type="button"
+            data-km-jump
+            title={c.label}
+            aria-label={c.label}
+            aria-pressed={color === c.value}
+            onClick={() => onColor(c.value)}
+            style={c.value ? { backgroundColor: c.value } : undefined}
+            className={[
+              'relative size-5 rounded-full border transition',
+              c.value ? 'border-transparent' : 'border-[var(--panel-line)] bg-[var(--panel-elevated)]',
+              color === c.value ? 'ring-2 ring-[var(--color-brand-500)] ring-offset-2 ring-offset-[var(--panel-bg)]' : 'hover:scale-110',
+            ].join(' ')}
+          >
+            {!c.value ? (
+              <span className="absolute inset-x-0.5 top-1/2 h-px -rotate-45 bg-[var(--panel-muted)]" aria-hidden />
+            ) : null}
+          </button>
+        ))}
       </div>
     </div>
   );

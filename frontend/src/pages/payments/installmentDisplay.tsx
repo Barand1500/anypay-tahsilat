@@ -78,6 +78,29 @@ export function InstallmentBadge({
   );
 }
 
+const SIZE_CLASS = {
+  line: {
+    sm: 'text-[0.7rem] sm:text-[0.8rem] lg:text-[0.9rem]',
+    md: 'text-[0.8rem] sm:text-[0.95rem] lg:text-[1.05rem]',
+    lg: 'text-[0.95rem] sm:text-[1.1rem] lg:text-[1.3rem]',
+  },
+  vade: {
+    sm: 'text-[8px] sm:text-[9px]',
+    md: 'text-[9px] sm:text-[10px]',
+    lg: 'text-[11px] sm:text-[13px]',
+  },
+  label: {
+    sm: 'text-[9px] sm:text-[10px]',
+    md: 'text-[10px] sm:text-[11px]',
+    lg: 'text-[12px] sm:text-[14px]',
+  },
+} as const;
+
+/** Özel renk yalnızca normal (beyaz) kutuda uygulanır; seçili mavi kutuda yazılar beyaz kalır */
+function customColor(color: string, selected: boolean) {
+  return color && !selected ? { color } : undefined;
+}
+
 export function InstallmentCardWatermark({
   n,
   plusN,
@@ -103,7 +126,10 @@ export function InstallmentCardWatermark({
         <span className="install-card-watermark-num -mb-2 text-[3.25rem] font-black text-[var(--panel-muted)]/15 sm:text-[4.5rem] lg:text-[5rem]">
           {num}
         </span>
-        <span className="install-card-watermark-label mb-1.5 text-[10px] font-semibold tracking-wide text-[var(--panel-muted)]/25 sm:mb-2 sm:text-[11px]">
+        <span
+          className={`install-card-watermark-label mb-1.5 font-semibold tracking-wide text-[var(--panel-muted)]/25 sm:mb-2 ${SIZE_CLASS.label[layout.styles.watermarkLabel.size]}`}
+          style={customColor(layout.styles.watermarkLabel.color, selected)}
+        >
           {layout.texts.watermarkLabel}
         </span>
       </span>
@@ -200,19 +226,27 @@ export function InstallmentPlanCardBody({
       <InstallmentCardWatermark n={rate.n} plusN={rate.plusN} selected={selected} />
       <p
         className={[
-          'install-card-muted relative z-[2] mt-1 text-right text-[0.8rem] font-semibold leading-snug tabular-nums text-[var(--panel-muted)] sm:text-[0.95rem] lg:text-[1.05rem]',
+          'install-card-muted relative z-[2] mt-1 text-right font-semibold leading-snug tabular-nums text-[var(--panel-muted)]',
+          SIZE_CLASS.line[layout.styles.amount.size],
           rate.plusN > 0 ? 'mt-6' : '',
         ].join(' ')}
+        style={customColor(layout.styles.amount.color, selected)}
       >
         {formatInstallmentPaymentLine(rate, chargedTotal, commissionIncluded, formatMoney)}
       </p>
       {showTotalLine ? (
-        <p className="install-card-muted relative z-[2] mt-1 text-right text-[0.8rem] font-semibold leading-snug tabular-nums text-[var(--panel-muted)] sm:text-[0.95rem] lg:text-[1.05rem]">
+        <p
+          className={`install-card-muted relative z-[2] mt-1 text-right font-semibold leading-snug tabular-nums text-[var(--panel-muted)] ${SIZE_CLASS.line[layout.styles.total.size]}`}
+          style={customColor(layout.styles.total.color, selected)}
+        >
           {layout.texts.total ? `${layout.texts.total} ` : ''}{formatMoney(chargedTotal)}
         </p>
       ) : null}
       {layout.show.vade && paymentCount > 1 && rate.commissionPct > 0 ? (
-        <p className="install-card-vade relative z-[2] mt-1 text-right text-[9px] font-semibold leading-relaxed text-[#ef4444] sm:text-[10px]">
+        <p
+          className={`install-card-vade relative z-[2] mt-1 text-right font-semibold leading-relaxed text-[#ef4444] ${SIZE_CLASS.vade[layout.styles.vade.size]}`}
+          style={customColor(layout.styles.vade.color, selected)}
+        >
           {formatVadeFarkiLine(rate.commissionPct, vadeFarki, commissionIncluded, formatMoney, layout.texts.vade)}
         </p>
       ) : null}

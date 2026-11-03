@@ -2,8 +2,12 @@ import { prisma } from '../lib/prisma.js';
 import { getOrCreateAyarlarRow, SettingsError } from './settingsService.js';
 
 /** Taksit planı kutuları — yalnızca görünüm (dizilim + yazılar) */
+const STYLE_COLORS = ['#334155', '#1d4ed8', '#15803d', '#dc2626', '#ea580c', '#7e22ce'];
+type StyleKey = 'amount' | 'total' | 'vade' | 'watermarkLabel';
+
 export type InstallmentLayout = {
   columns: 0 | 4 | 6;
+  styles: Record<StyleKey, { size: 'sm' | 'md' | 'lg'; color: string }>;
   show: { ribbon: boolean; selectedPill: boolean; watermark: boolean; vade: boolean };
   texts: { ribbon: string; selectedPill: string; watermarkLabel: string; total: string; vade: string };
 };
@@ -11,6 +15,12 @@ export type InstallmentLayout = {
 export function defaultInstallmentLayout(): InstallmentLayout {
   return {
     columns: 0,
+    styles: {
+      amount: { size: 'md', color: '' },
+      total: { size: 'md', color: '' },
+      vade: { size: 'md', color: '' },
+      watermarkLabel: { size: 'md', color: '' },
+    },
     show: { ribbon: true, selectedPill: true, watermark: true, vade: true },
     texts: {
       ribbon: 'KOMİSYON YOK',
@@ -29,6 +39,7 @@ export function normalizeInstallmentLayout(raw: unknown): InstallmentLayout {
     columns?: unknown;
     show?: Record<string, unknown>;
     texts?: Record<string, unknown>;
+    styles?: Record<string, { size?: unknown; color?: unknown } | undefined>;
   };
   const columns = ([0, 4, 6] as number[]).includes(Number(p.columns))
     ? (Number(p.columns) as InstallmentLayout['columns'])
@@ -43,7 +54,14 @@ export function normalizeInstallmentLayout(raw: unknown): InstallmentLayout {
     const v = p.texts?.[k];
     if (typeof v === 'string') texts[k] = v.replace(/[<>]/g, '').trim().slice(0, 24);
   }
-  return { columns, show, texts };
+  const styles = { ...base.styles };
+  for (const k of Object.keys(styles) as StyleKey[]) {
+    const v = p.styles?.[k];
+    const size = v?.size === 'sm' || v?.size === 'lg' ? v.size : 'md';
+    const color = typeof v?.color === 'string' && STYLE_COLORS.includes(v.color) ? v.color : '';
+    styles[k] = { size, color };
+  }
+  return { columns, styles, show, texts };
 }
 
 export type PublicAppDefaults = {
