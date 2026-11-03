@@ -208,7 +208,7 @@ export function InstallmentPlanCardBody({
       </p>
       {showTotalLine ? (
         <p className="install-card-muted relative z-[2] mt-1 text-right text-[0.8rem] font-semibold leading-snug tabular-nums text-[var(--panel-muted)] sm:text-[0.95rem] lg:text-[1.05rem]">
-          {layout.texts.total} {formatMoney(chargedTotal)}
+          {layout.texts.total ? `${layout.texts.total} ` : ''}{formatMoney(chargedTotal)}
         </p>
       ) : null}
       {layout.show.vade && paymentCount > 1 && rate.commissionPct > 0 ? (

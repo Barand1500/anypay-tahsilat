@@ -125,7 +125,7 @@ export default function DefaultsSettingsPage() {
         { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.05, ease: 'power3.out' },
       );
     },
-    { scope: rootRef, dependencies: [draft] },
+    { scope: rootRef, dependencies: [draft === null] },
   );
 
   function patch<K extends keyof AppDefaults>(key: K, value: AppDefaults[K]) {
@@ -357,10 +357,16 @@ export default function DefaultsSettingsPage() {
           </div>
         </Section>
 
-        <InstallmentLayoutSection
-          value={draft.installmentLayout}
-          onChange={(next) => patch('installmentLayout', next)}
-        />
+        <Section
+          dataAnim
+          title="Taksit Planı Düzeni"
+          hint="Kutu dizilimi ve kutu içi yazılar — Hızlı Ödeme, Ödeme Al ve ödeme linki"
+        >
+          <InstallmentLayoutSection
+            value={draft.installmentLayout}
+            onChange={(next) => patch('installmentLayout', next)}
+          />
+        </Section>
 
         <div data-anim className="flex flex-wrap items-center justify-end gap-3 pt-1">
           {dirty && !saveSuccess ? (

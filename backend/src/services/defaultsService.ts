@@ -3,7 +3,7 @@ import { getOrCreateAyarlarRow, SettingsError } from './settingsService.js';
 
 /** Taksit planı kutuları — yalnızca görünüm (dizilim + yazılar) */
 export type InstallmentLayout = {
-  columns: 0 | 2 | 3 | 4 | 6;
+  columns: 0 | 4 | 6;
   show: { ribbon: boolean; selectedPill: boolean; watermark: boolean; vade: boolean };
   texts: { ribbon: string; selectedPill: string; watermarkLabel: string; total: string; vade: string };
 };
@@ -30,7 +30,7 @@ export function normalizeInstallmentLayout(raw: unknown): InstallmentLayout {
     show?: Record<string, unknown>;
     texts?: Record<string, unknown>;
   };
-  const columns = ([0, 2, 3, 4, 6] as number[]).includes(Number(p.columns))
+  const columns = ([0, 4, 6] as number[]).includes(Number(p.columns))
     ? (Number(p.columns) as InstallmentLayout['columns'])
     : 0;
   const show = { ...base.show };
@@ -41,10 +41,7 @@ export function normalizeInstallmentLayout(raw: unknown): InstallmentLayout {
   const texts = { ...base.texts };
   for (const k of Object.keys(texts) as (keyof typeof texts)[]) {
     const v = p.texts?.[k];
-    if (typeof v === 'string') {
-      const t = v.replace(/[<>]/g, '').trim().slice(0, 24);
-      if (t) texts[k] = t;
-    }
+    if (typeof v === 'string') texts[k] = v.replace(/[<>]/g, '').trim().slice(0, 24);
   }
   return { columns, show, texts };
 }
