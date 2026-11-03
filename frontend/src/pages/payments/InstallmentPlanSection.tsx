@@ -86,7 +86,7 @@ export function InstallmentPlanSection({
               ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
               : fixedCols
                 ? ''
-                : 'grid-cols-[repeat(auto-fill,minmax(min(100%,280px),300px))] justify-start',
+                : 'grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]',
           ].join(' ')}
           style={
             fixedCols
