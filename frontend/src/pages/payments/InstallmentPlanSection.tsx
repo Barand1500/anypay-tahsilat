@@ -80,7 +80,7 @@ export function InstallmentPlanSection({
             loading ? 'opacity-60' : 'opacity-100',
             density === 'dense'
               ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
-              : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
+              : 'grid-cols-[repeat(auto-fill,minmax(min(100%,280px),300px))] justify-start',
           ].join(' ')}
         >
           {visibleRows.map((rate) => {
@@ -95,7 +95,7 @@ export function InstallmentPlanSection({
                 onClick={() => onSelect(n)}
                 className={[
                   'relative overflow-visible rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)]',
-                  density === 'dense' ? 'min-h-[148px] max-w-none' : 'min-h-[176px] max-w-[320px]',
+                  density === 'dense' ? 'min-h-[148px] max-w-none' : 'min-h-[176px] max-w-none',
                   active
                     ? 'install-card-selected'
                     : 'border-[var(--panel-line)] bg-[var(--panel-elevated)] hover:-translate-y-0.5 hover:border-[var(--color-brand-500)]/50 hover:shadow-md',
