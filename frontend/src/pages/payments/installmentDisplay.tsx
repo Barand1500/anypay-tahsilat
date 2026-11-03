@@ -1,4 +1,5 @@
 import type { InstallmentRow } from './mockBanks';
+import { useInstallmentLayout } from './installmentLayoutContext';
 
 /** Gerçek ödeme dilimi: n + ek taksit */
 export function installmentPaymentCount(n: number, plusN = 0): number {
@@ -37,12 +38,13 @@ export function formatVadeFarkiLine(
   vadeFarki: number,
   commissionIncluded: boolean,
   formatMoney: (n: number) => string,
+  label = 'Vade Farkı',
 ): string {
   const pct = formatMoney(commissionPct);
   if (commissionIncluded && vadeFarki > 0) {
-    return `Vade Farkı %${pct} (${formatMoney(vadeFarki)})`;
+    return `${label} %${pct} (${formatMoney(vadeFarki)})`;
   }
-  return `Vade Farkı %${pct}`;
+  return `${label} %${pct}`;
 }
 
 /** Taksit Seçenekleri tablosu — 1+2 tek renk */
@@ -85,34 +87,40 @@ export function InstallmentCardWatermark({
   plusN?: number;
   selected?: boolean;
 }) {
+  const layout = useInstallmentLayout();
   const extra = Math.max(0, plusN ?? 0);
   const total = installmentPaymentCount(n, extra);
   const num = extra > 0 ? total : n;
   return (
     <span className="pointer-events-none absolute bottom-1 left-3 z-[2] flex flex-col items-start leading-none">
-      {selected ? (
+      {selected && layout.show.selectedPill ? (
         <span className="install-card-selected-pill mb-1 hidden h-5 items-center justify-center rounded-full px-2.5 text-[10px] font-semibold leading-none tracking-wide lg:inline-flex">
-          Seçili
+          {layout.texts.selectedPill}
         </span>
       ) : null}
+      {layout.show.watermark ? (
       <span className="flex items-end gap-1.5">
         <span className="install-card-watermark-num -mb-2 text-[3.25rem] font-black text-[var(--panel-muted)]/15 sm:text-[4.5rem] lg:text-[5rem]">
           {num}
         </span>
         <span className="install-card-watermark-label mb-1.5 text-[10px] font-semibold tracking-wide text-[var(--panel-muted)]/25 sm:mb-2 sm:text-[11px]">
-          taksit
+          {layout.texts.watermarkLabel}
         </span>
       </span>
+      ) : null}
     </span>
   );
 }
 
 /** Taksit kartı — 3D şerit «Komisyon yok»; ilk tasarım, uç oval */
 export function NoCommissionRibbon() {
+  const layout = useInstallmentLayout();
+  if (!layout.show.ribbon) return null;
+  const label = layout.texts.ribbon;
   return (
     <span
       className="pointer-events-none absolute -left-2.5 top-2 z-30"
-      aria-label="Komisyon yok"
+      aria-label={label}
     >
       <svg
         width="118"
@@ -144,7 +152,7 @@ export function NoCommissionRibbon() {
             fontFamily: 'ui-sans-serif, system-ui, sans-serif',
           }}
         >
-          KOMİSYON YOK
+          {label}
         </text>
       </svg>
     </span>
@@ -168,6 +176,7 @@ export function InstallmentPlanCardBody({
   formatMoney,
   selected = false,
 }: CardBodyProps) {
+  const layout = useInstallmentLayout();
   const chargedTotal = commissionIncluded ? rate.totalAmount : baseAmount;
   const paymentCount = installmentPaymentCount(rate.n, rate.plusN);
   const vadeFarki = Math.max(0, rate.totalAmount - baseAmount);
@@ -199,12 +208,12 @@ export function InstallmentPlanCardBody({
       </p>
       {showTotalLine ? (
         <p className="install-card-muted relative z-[2] mt-1 text-right text-[0.8rem] font-semibold leading-snug tabular-nums text-[var(--panel-muted)] sm:text-[0.95rem] lg:text-[1.05rem]">
-          Toplam {formatMoney(chargedTotal)}
+          {layout.texts.total} {formatMoney(chargedTotal)}
         </p>
       ) : null}
-      {paymentCount > 1 && rate.commissionPct > 0 ? (
+      {layout.show.vade && paymentCount > 1 && rate.commissionPct > 0 ? (
         <p className="install-card-vade relative z-[2] mt-1 text-right text-[9px] font-semibold leading-relaxed text-[#ef4444] sm:text-[10px]">
-          {formatVadeFarkiLine(rate.commissionPct, vadeFarki, commissionIncluded, formatMoney)}
+          {formatVadeFarkiLine(rate.commissionPct, vadeFarki, commissionIncluded, formatMoney, layout.texts.vade)}
         </p>
       ) : null}
     </>

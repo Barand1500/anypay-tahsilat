@@ -5,6 +5,8 @@ import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { FloatingSearchSelect } from '../../components/ui/FloatingSearchSelect';
 import { api } from '../../lib/api';
+import { InstallmentLayoutSection } from './InstallmentLayoutSection';
+import { normalizeInstallmentLayout } from './installmentLayoutTypes';
 import { useTheme } from '../../theme/ThemeProvider';
 import type { AccountTypeDef } from '../definitions/accountTypeTypes';
 import type { CurrencyDef } from '../definitions/currencyTypes';
@@ -74,6 +76,7 @@ export default function DefaultsSettingsPage() {
           ...defaultAppDefaults().filterOpen,
           ...(saved.filterOpen ?? {}),
         },
+        installmentLayout: normalizeInstallmentLayout(saved.installmentLayout),
       };
       setDraft(next);
       setBaseline({ ...next, filterOpen: { ...next.filterOpen } });
@@ -162,6 +165,7 @@ export default function DefaultsSettingsPage() {
           ...defaultAppDefaults().filterOpen,
           ...(saved.filterOpen ?? {}),
         },
+        installmentLayout: normalizeInstallmentLayout(saved.installmentLayout),
       };
       setDraft(next);
       setBaseline({ ...next, filterOpen: { ...next.filterOpen } });
@@ -224,8 +228,8 @@ export default function DefaultsSettingsPage() {
       >
         <Section
           dataAnim
-          title="Görünüm & Giriş"
-          hint="Tema, giriş ekranı, açılış sayfası ve pencere modu"
+          title="Görünüm"
+          hint="Tema, açılış sayfası ve pencere modu"
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <FloatingSearchSelect
@@ -352,6 +356,11 @@ export default function DefaultsSettingsPage() {
             ))}
           </div>
         </Section>
+
+        <InstallmentLayoutSection
+          value={draft.installmentLayout}
+          onChange={(next) => patch('installmentLayout', next)}
+        />
 
         <div data-anim className="flex flex-wrap items-center justify-end gap-3 pt-1">
           {dirty && !saveSuccess ? (

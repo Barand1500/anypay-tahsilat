@@ -260,6 +260,7 @@ const defaultsSchema = z.object({
   country: z.string().max(8),
   displayMode: z.enum(['window', 'fullscreen']),
   filterOpen: z.record(z.string(), z.boolean()),
+  installmentLayout: z.unknown().optional(),
 });
 
 settingsRouter.get('/defaults', async (_req, res) => {

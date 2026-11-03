@@ -1,6 +1,11 @@
 /** Panel varsayılanları — localStorage; sayfalar buradan okur */
 
 import type { ThemeMode } from '../../theme/ThemeProvider';
+import {
+  defaultInstallmentLayout,
+  normalizeInstallmentLayout,
+  type InstallmentLayout,
+} from './installmentLayoutTypes';
 
 const KEY = 'anypay_tahsilat_defaults';
 
@@ -44,6 +49,8 @@ export type AppDefaults = {
   displayMode: DisplayModeDefault;
   /** true = filtre açık */
   filterOpen: Record<FilterPageKey, boolean>;
+  /** Taksit planı kutuları — dizilim + kutu içi yazılar */
+  installmentLayout: InstallmentLayout;
 };
 
 export const LANDING_OPTIONS = [
@@ -135,6 +142,7 @@ export function defaultAppDefaults(): AppDefaults {
     country: 'TR',
     displayMode: 'window',
     filterOpen: defaultFilterOpen(),
+    installmentLayout: defaultInstallmentLayout(),
   };
 }
 
@@ -148,6 +156,7 @@ export function getAppDefaults(): AppDefaults {
       ...base,
       ...parsed,
       filterOpen: { ...base.filterOpen, ...(parsed.filterOpen ?? {}) },
+      installmentLayout: normalizeInstallmentLayout(parsed.installmentLayout),
     };
   } catch {
     return base;
@@ -177,6 +186,7 @@ export async function hydrateAppDefaults(token: string): Promise<AppDefaults | n
         ...defaultAppDefaults().filterOpen,
         ...(saved.filterOpen ?? {}),
       },
+      installmentLayout: normalizeInstallmentLayout(saved.installmentLayout),
     };
     setAppDefaults(next);
     return next;

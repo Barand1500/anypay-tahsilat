@@ -1,6 +1,7 @@
 import { useMemo, type Ref } from 'react';
 import { formatMoneyTr, type InstallmentRow } from './mockBanks';
 import { InstallmentPlanCardBody } from './installmentDisplay';
+import { useInstallmentLayout } from './installmentLayoutContext';
 
 type Props = {
   rows: InstallmentRow[];
@@ -43,6 +44,9 @@ export function InstallmentPlanSection({
   sectionRef,
   className = '',
 }: Props) {
+  const layout = useInstallmentLayout();
+  // Sabit sütun sayısı: kutular satırı doldurur; ekran dar kalırsa sayı kendiliğinden azalır
+  const fixedCols = density !== 'dense' && layout.columns > 0 ? layout.columns : 0;
   const visibleRows = useMemo(() => {
     if (!allowedInstallments?.length) return rows;
     const allow = new Set(allowedInstallments);
@@ -80,8 +84,17 @@ export function InstallmentPlanSection({
             loading ? 'opacity-60' : 'opacity-100',
             density === 'dense'
               ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
-              : 'grid-cols-[repeat(auto-fill,minmax(min(100%,280px),300px))] justify-start',
+              : fixedCols
+                ? ''
+                : 'grid-cols-[repeat(auto-fill,minmax(min(100%,280px),300px))] justify-start',
           ].join(' ')}
+          style={
+            fixedCols
+              ? {
+                  gridTemplateColumns: `repeat(auto-fill, minmax(max(176px, calc((100% - ${(fixedCols - 1) * 0.75}rem) / ${fixedCols})), 1fr))`,
+                }
+              : undefined
+          }
         >
           {visibleRows.map((rate) => {
             const n = rate.n;

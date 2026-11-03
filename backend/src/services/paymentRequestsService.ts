@@ -10,6 +10,7 @@ import {
 } from './cardAgreementsService.js';
 import { lookupBinByCard } from './binsService.js';
 import { getDefaultVirtualPosBrand } from './virtualPosService.js';
+import { defaultInstallmentLayout, getAppDefaultsSettings, type InstallmentLayout } from './defaultsService.js';
 import { resolveAllowedInstallments } from './installmentPriorityService.js';
 import { assertInstallmentsAllowed, UsersError } from './usersService.js';
 import {
@@ -61,6 +62,8 @@ export type PublicPayView = {
   currencyShortName: string;
   /** 1 birim = kaç TL (TL için 1) */
   currencyRate: number;
+  /** Taksit planı kutu düzeni (yalnızca görünüm) */
+  installmentLayout: InstallmentLayout;
   /** Varsayılan Sanal POS banka logosu (kart yokken yer tutucu) */
   posBankName: string | null;
   posBankLogo: string | null;
@@ -405,6 +408,9 @@ export async function getPaymentRequestByToken(token: string): Promise<PublicPay
     currencySymbol: currency?.sembol || '₺',
     currencyShortName: currency?.kisaAdi || 'TL',
     currencyRate: Number(currency?.kur) || 1,
+    installmentLayout: await getAppDefaultsSettings()
+      .then((d) => d.installmentLayout)
+      .catch(() => defaultInstallmentLayout()),
     posBankName: posBrand?.bankName ?? null,
     posBankLogo: posBrand?.bankLogoUrl || null,
     posName: posBrand?.posName ?? null,

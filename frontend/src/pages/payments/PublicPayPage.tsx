@@ -47,6 +47,7 @@ import {
 } from './mockBanks';
 import { InstallmentOptionsModal } from './InstallmentOptionsModal';
 import { FxNote, fxChargeAmount } from './FxNote';
+import { InstallmentLayoutProvider } from './installmentLayoutContext';
 import { InstallmentPlanSection } from './InstallmentPlanSection';
 import { SelectedInstallmentSummary } from './installmentDisplay';
 import { PublicPayMobileHero } from './PublicPayMobileHero';
@@ -79,6 +80,7 @@ type PublicPayView = {
   currencySymbol?: string;
   currencyShortName?: string;
   currencyRate?: number;
+  installmentLayout?: unknown;
   posBankName?: string | null;
   posBankLogo?: string | null;
   posName?: string | null;
@@ -519,6 +521,7 @@ export default function PublicPayPage() {
   );
 
   return (
+    <InstallmentLayoutProvider value={view?.installmentLayout}>
     <div
       ref={rootRef}
       className={[
@@ -1093,6 +1096,7 @@ export default function PublicPayPage() {
         </div>
       ) : null}
     </div>
+    </InstallmentLayoutProvider>
   );
 }
 

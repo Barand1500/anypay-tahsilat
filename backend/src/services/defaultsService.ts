@@ -1,6 +1,54 @@
 import { prisma } from '../lib/prisma.js';
 import { getOrCreateAyarlarRow, SettingsError } from './settingsService.js';
 
+/** Taksit planı kutuları — yalnızca görünüm (dizilim + yazılar) */
+export type InstallmentLayout = {
+  columns: 0 | 2 | 3 | 4 | 6;
+  show: { ribbon: boolean; selectedPill: boolean; watermark: boolean; vade: boolean };
+  texts: { ribbon: string; selectedPill: string; watermarkLabel: string; total: string; vade: string };
+};
+
+export function defaultInstallmentLayout(): InstallmentLayout {
+  return {
+    columns: 0,
+    show: { ribbon: true, selectedPill: true, watermark: true, vade: true },
+    texts: {
+      ribbon: 'KOMİSYON YOK',
+      selectedPill: 'Seçili',
+      watermarkLabel: 'taksit',
+      total: 'Toplam',
+      vade: 'Vade Farkı',
+    },
+  };
+}
+
+export function normalizeInstallmentLayout(raw: unknown): InstallmentLayout {
+  const base = defaultInstallmentLayout();
+  if (!raw || typeof raw !== 'object') return base;
+  const p = raw as {
+    columns?: unknown;
+    show?: Record<string, unknown>;
+    texts?: Record<string, unknown>;
+  };
+  const columns = ([0, 2, 3, 4, 6] as number[]).includes(Number(p.columns))
+    ? (Number(p.columns) as InstallmentLayout['columns'])
+    : 0;
+  const show = { ...base.show };
+  for (const k of Object.keys(show) as (keyof typeof show)[]) {
+    const v = p.show?.[k];
+    if (typeof v === 'boolean') show[k] = v;
+  }
+  const texts = { ...base.texts };
+  for (const k of Object.keys(texts) as (keyof typeof texts)[]) {
+    const v = p.texts?.[k];
+    if (typeof v === 'string') {
+      const t = v.replace(/[<>]/g, '').trim().slice(0, 24);
+      if (t) texts[k] = t;
+    }
+  }
+  return { columns, show, texts };
+}
+
 export type PublicAppDefaults = {
   panelTheme: 'light' | 'dark';
   landingPath: string;
@@ -16,6 +64,7 @@ export type PublicAppDefaults = {
   country: string;
   displayMode: 'window' | 'fullscreen';
   filterOpen: Record<string, boolean>;
+  installmentLayout: InstallmentLayout;
 };
 
 const FILTER_KEYS = [
@@ -57,6 +106,7 @@ export function defaultAppDefaults(): PublicAppDefaults {
     country: 'TR',
     displayMode: 'window',
     filterOpen: defaultFilterOpen(),
+    installmentLayout: defaultInstallmentLayout(),
   };
 }
 
@@ -98,6 +148,7 @@ export function normalizeDefaults(raw: unknown): PublicAppDefaults {
     country: typeof p.country === 'string' && p.country.trim() ? p.country.slice(0, 8) : 'TR',
     displayMode,
     filterOpen: normalizeFilterOpen(p.filterOpen),
+    installmentLayout: normalizeInstallmentLayout((p as { installmentLayout?: unknown }).installmentLayout),
   };
 }
 
@@ -119,8 +170,12 @@ export async function getAppDefaultsSettings(): Promise<PublicAppDefaults> {
 export async function updateAppDefaultsSettings(
   input: unknown,
 ): Promise<PublicAppDefaults> {
-  const cleaned = normalizeDefaults(input);
   const row = await getRow();
+  const incoming = (input && typeof input === 'object' ? { ...(input as Record<string, unknown>) } : {}) as Record<string, unknown>;
+  if (incoming.installmentLayout === undefined) {
+    incoming.installmentLayout = (await getAppDefaultsSettings()).installmentLayout;
+  }
+  const cleaned = normalizeDefaults(incoming);
   await prisma.ayarlar.update({
     where: { id: row.id },
     data: { varsayilanlar: JSON.stringify(cleaned) },
