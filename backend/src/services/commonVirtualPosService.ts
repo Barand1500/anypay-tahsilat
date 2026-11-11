@@ -210,6 +210,8 @@ export type PosDisplayMetaPublic = {
   defaultPos: DefaultPosBrandPublic | null;
   /** Aktif sanal POS tanımı olan bankalar — kart bu bankalardansa Banka & Taksit'te kartın bankası görünür */
   posBanks: DefaultPosBrandPublic[];
+  /** Tüm bankalar + aktif sanal POS'u var mı — ödeme sırasındaki banka eşleştirmesini ekranda birebir uygulamak için */
+  banks: { id: string; name: string; shortName: string; hasPos: boolean }[];
 };
 
 export async function listActivePosRedirects(): Promise<PosRedirectPublic[]> {
@@ -272,7 +274,26 @@ export async function getPosDisplayMeta(): Promise<PosDisplayMetaPublic> {
   } catch {
     /* liste boşsa kart bankası varsayılan davranışa düşer */
   }
-  return { redirects, defaultPos, posBanks };
+  const banks: PosDisplayMetaPublic['banks'] = [];
+  try {
+    const rows = await prisma.banka.findMany({
+      where: notRemoved(),
+      select: { id: true, adi: true, kisaAdi: true },
+      orderBy: { id: 'asc' },
+    });
+    const withPos = new Set(posBanks.map((b) => b.bankId));
+    for (const r of rows) {
+      banks.push({
+        id: String(r.id),
+        name: (r.adi || '').trim(),
+        shortName: (r.kisaAdi || '').trim(),
+        hasPos: withPos.has(String(r.id)),
+      });
+    }
+  } catch {
+    /* liste boşsa ekran eski davranışa düşer */
+  }
+  return { redirects, defaultPos, posBanks, banks };
 }
 
 function normalizeBankHint(s: string): string {

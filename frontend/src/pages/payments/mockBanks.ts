@@ -6,6 +6,8 @@ export type BankInfo = {
   id: string;
   /** BIN kaydındaki sayısal banka_id — rates API ile public /installments aynı id */
   numericId?: string | null;
+  /** BIN kaydındaki banka adı — ödemede sunucunun banka eşleştirmesinde kullandığı ad */
+  binName?: string;
   name: string;
   /** Resmi / uzun unvan — taksit karşılaştırma başlığı */
   fullName: string;
@@ -272,10 +274,11 @@ export function detectBank(cardDigits: string): BankInfo | null {
         ? String(runtime.bankId)
         : null;
     const resolved = resolveBankFromName(runtime.bankName, runtime.bankId);
-    if (resolved) return { ...resolved, numericId };
+    if (resolved) return { ...resolved, numericId, binName: runtime.bankName };
     return {
       id: numericId || `bin-${runtime.bin}`,
       numericId,
+      binName: runtime.bankName,
       name: runtime.bankName,
       fullName: runtime.bankName,
       logo: '',

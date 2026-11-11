@@ -1,5 +1,6 @@
 import {
   getDefaultPosBrand,
+  getAllBanks,
   getPosBanks,
   getPosRedirects,
   type DefaultPosBrand,
@@ -142,6 +143,47 @@ function toDisplayBank(
   };
 }
 
+/** Sunucudaki gibi kısa/uzun ad karşılaştırması (boşluk ve noktalama yok sayılır) */
+function normBankKey(v: string): string {
+  return normalizeBankText(v).replace(/ /g, '');
+}
+
+/**
+ * Ödeme sırasında sunucunun yaptığı eşleştirmeyi ekranda aynen uygular.
+ * Banka bulunamazsa / birden fazla eşleşirse null (eski davranış).
+ */
+function resolvePaymentPosBank(
+  cardBank: BankInfo,
+  redirects: PosRedirect[],
+  defaultPos: DefaultPosBrand | null,
+): BankInfo | null {
+  const banks = getAllBanks();
+  if (!banks.length) return null;
+  const wanted = normBankKey(cardBank.binName || cardBank.fullName || cardBank.name);
+  if (!wanted) return null;
+  const nameOf = (b: { name: string; shortName: string }) => [normBankKey(b.name), normBankKey(b.shortName)];
+  const exact = banks.filter((b) => nameOf(b).includes(wanted));
+  const matches = exact.length
+    ? exact
+    : banks.filter((b) => nameOf(b).some((n) => n && (n.includes(wanted) || wanted.includes(n))));
+  if (matches.length !== 1) return null;
+  const bank = matches[0]!;
+  const posBanks = getPosBanks();
+  const show = (id: string) => {
+    const p = posBanks.find((x) => x.bankId === id);
+    return p ? toDisplayBank(p.bankId, p.bankName, p.bankLogoUrl) : null;
+  };
+  if (bank.hasPos) return show(bank.id);
+  const redirect = redirects.find((r) => String(r.sourceBankId) === bank.id);
+  if (redirect && banks.find((b) => b.id === String(redirect.targetBankId))?.hasPos) {
+    return toDisplayBank(redirect.targetBankId, redirect.targetBankName, redirect.targetBankLogoUrl);
+  }
+  if (defaultPos?.bankName || defaultPos?.bankLogoUrl) {
+    return toDisplayBank(defaultPos.bankId || '', defaultPos.bankName || '', defaultPos.bankLogoUrl || '');
+  }
+  return null;
+}
+
 export type PosDisplayOpts = {
   redirects?: PosRedirect[] | null;
   /** Sanal POS Tanımları › varsayılan — yönlendirme yoksa bu logo */
@@ -173,17 +215,9 @@ export function applyPosDisplayBank(
     ? normalized.defaultPos
     : getDefaultPosBrand();
 
-  // Kartın bankasının (veya aynı banka grubunun, örn. Enpara → QNB) aktif sanal POS'u varsa ödeme o POS ile çekilir → ekranda çekecek POS'un bankası görünür
-  const ownPos = getPosBanks().find((b) =>
-    bankMatchesRedirectSource(cardBank, {
-      sourceBankId: b.bankId,
-      sourceBankName: b.bankName,
-      targetBankId: '',
-      targetBankName: '',
-      targetBankLogoUrl: '',
-    }),
-  );
-  if (ownPos) return toDisplayBank(ownPos.bankId, ownPos.bankName, ownPos.bankLogoUrl);
+  // Ödemedeki çözümleme sırası: kartın bankası (ad eşleşmesi) → kendi aktif POS'u → Ortak Sanal POS yönlendirmesi → varsayılan POS
+  const resolved = resolvePaymentPosBank(cardBank, redirects, defaultPos);
+  if (resolved) return resolved;
 
   const hit = redirects.find((r) => bankMatchesRedirectSource(cardBank, r));
   if (hit) {
