@@ -1,5 +1,6 @@
 import {
   getDefaultPosBrand,
+  getPosBanks,
   getPosRedirects,
   type DefaultPosBrand,
   type PosRedirect,
@@ -171,6 +172,18 @@ export function applyPosDisplayBank(
   const defaultPos = normalized.defaultPos !== undefined
     ? normalized.defaultPos
     : getDefaultPosBrand();
+
+  // Kartın bankasının kendi aktif sanal POS'u varsa ödeme o POS ile çekilir (sunucu da böyle çözer) → o banka görünür
+  const ownPos = getPosBanks().some((b) =>
+    bankMatchesRedirectSource(cardBank, {
+      sourceBankId: b.bankId,
+      sourceBankName: b.bankName,
+      targetBankId: '',
+      targetBankName: '',
+      targetBankLogoUrl: '',
+    }),
+  );
+  if (ownPos) return cardBank;
 
   const hit = redirects.find((r) => bankMatchesRedirectSource(cardBank, r));
   if (hit) {

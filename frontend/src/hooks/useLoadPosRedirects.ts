@@ -9,6 +9,7 @@ import {
 type PosDisplayMetaApi = {
   redirects?: PosRedirect[];
   defaultPos?: DefaultPosBrand | null;
+  posBanks?: DefaultPosBrand[];
 };
 
 /** Ortak Sanal POS + varsayılan Sanal POS — public (auth gerekmez) */
@@ -26,6 +27,7 @@ export function useLoadPosRedirects() {
           setPosDisplayMeta({
             redirects: data.redirects,
             defaultPos: data.defaultPos ?? null,
+            posBanks: data.posBanks ?? [],
           });
           return;
         }

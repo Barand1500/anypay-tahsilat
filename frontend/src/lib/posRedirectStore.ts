@@ -15,6 +15,7 @@ export type DefaultPosBrand = {
 };
 
 let redirects: PosRedirect[] = [];
+let posBanks: DefaultPosBrand[] = [];
 let defaultPos: DefaultPosBrand | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
@@ -27,7 +28,15 @@ function notify() {
 export function setPosDisplayMeta(opts: {
   redirects?: PosRedirect[] | null;
   defaultPos?: DefaultPosBrand | null;
+  posBanks?: DefaultPosBrand[] | null;
 }) {
+  if (opts.posBanks != null) {
+    posBanks = opts.posBanks.map((b) => ({
+      bankId: String(b.bankId || ''),
+      bankName: (b.bankName || '').trim(),
+      bankLogoUrl: (b.bankLogoUrl || '').trim(),
+    }));
+  }
   if (opts.redirects != null) {
     redirects = opts.redirects
       .filter((r) => r.sourceBankId && r.targetBankId && r.sourceBankId !== r.targetBankId)
@@ -58,6 +67,11 @@ export function setPosRedirects(rows: PosRedirect[]) {
 
 export function getPosRedirects() {
   return redirects.slice();
+}
+
+/** Aktif sanal POS tanımı olan bankalar */
+export function getPosBanks() {
+  return posBanks.slice();
 }
 
 export function getDefaultPosBrand() {
