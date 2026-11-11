@@ -173,8 +173,8 @@ export function applyPosDisplayBank(
     ? normalized.defaultPos
     : getDefaultPosBrand();
 
-  // Kartın bankasının kendi aktif sanal POS'u varsa ödeme o POS ile çekilir (sunucu da böyle çözer) → o banka görünür
-  const ownPos = getPosBanks().some((b) =>
+  // Kartın bankasının (veya aynı banka grubunun, örn. Enpara → QNB) aktif sanal POS'u varsa ödeme o POS ile çekilir → ekranda çekecek POS'un bankası görünür
+  const ownPos = getPosBanks().find((b) =>
     bankMatchesRedirectSource(cardBank, {
       sourceBankId: b.bankId,
       sourceBankName: b.bankName,
@@ -183,7 +183,7 @@ export function applyPosDisplayBank(
       targetBankLogoUrl: '',
     }),
   );
-  if (ownPos) return cardBank;
+  if (ownPos) return toDisplayBank(ownPos.bankId, ownPos.bankName, ownPos.bankLogoUrl);
 
   const hit = redirects.find((r) => bankMatchesRedirectSource(cardBank, r));
   if (hit) {
