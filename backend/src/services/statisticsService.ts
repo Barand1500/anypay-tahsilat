@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { netOfRefunds } from '../lib/refunds.js';
 
 const DURUM_OK = 1;
 const TOP_N = 10;
@@ -48,9 +49,10 @@ function paint(items: Omit<StatRankItem, 'color'>[]): StatRankItem[] {
   return items.map((it, i) => ({ ...it, color: STAT_PALETTE[i % STAT_PALETTE.length]! }));
 }
 
-function amountOf(gercekTutar: number, tutar: number): number {
+/** Ödenen tutar − kısmi iadeler (tam iade/iptal edilenler zaten durum=1 değil) */
+function amountOf(gercekTutar: number, tutar: number, iptalIade?: string | null): number {
   const v = gercekTutar ?? tutar ?? 0;
-  return Number.isFinite(v) ? v : 0;
+  return netOfRefunds(Number.isFinite(v) ? v : 0, iptalIade);
 }
 
 function bankLogoUrl(logo: string | null | undefined): string | undefined {
@@ -104,6 +106,7 @@ export async function getStatistics(q: StatisticsQuery): Promise<StatisticsPaylo
         kartNo: true,
         tutar: true,
         gercekTutar: true,
+        iptalIadeHareket: true,
         tarih: true,
         bankaId: true,
         sanalposBankaId: true,
@@ -162,7 +165,7 @@ export async function getStatistics(q: StatisticsQuery): Promise<StatisticsPaylo
   const byCard = new Map<string, Acc>();
 
   for (const r of filtered) {
-    const amt = amountOf(r.gercekTutar, r.tutar);
+    const amt = amountOf(r.gercekTutar, r.tutar, r.iptalIadeHareket);
     if (amt <= 0) continue;
 
     // Müşteri

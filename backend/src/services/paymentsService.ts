@@ -9,6 +9,7 @@ import {
 } from '../gateways/index.js';
 import { prisma } from '../lib/prisma.js';
 import { CurrenciesError, resolveCurrencyId } from './currenciesService.js';
+import { refundedTotalOf } from '../lib/refunds.js';
 import { resolveAllowedInstallments } from './installmentPriorityService.js';
 import {
   getCustomerAgreementCode,
@@ -384,29 +385,6 @@ function cancelKind(raw: string | null | undefined): 'iptal' | 'iade' {
   }
   if (raw.includes('"tip":"2"') || raw.includes("'tip':'2'")) return 'iade';
   return 'iptal';
-}
-
-type ReverseEntry = { tip?: string; tutar?: number; bankSuccess?: boolean };
-
-function parseReverseEntries(raw: string | null | undefined): ReverseEntry[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as ReverseEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Bankaca onaylanan iadelerin toplamı (tip "2"; iptal sayılmaz) */
-function refundedTotalOf(raw: string | null | undefined): number {
-  let sum = 0;
-  for (const e of parseReverseEntries(raw)) {
-    if (String(e.tip ?? '1') !== '2' || e.bankSuccess === false) continue;
-    const t = Number(e.tutar);
-    if (Number.isFinite(t) && t > 0) sum += t;
-  }
-  return Math.round(sum * 100) / 100;
 }
 
 function statusOf(durum: number, iptalIade: string | null): TxStatus {

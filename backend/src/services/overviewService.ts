@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { netOfRefunds } from '../lib/refunds.js';
 
 /** Ödeme durum kodları (dump + eski panel KPI ile örtüşür) */
 const DURUM_OK = 1;
@@ -184,9 +185,15 @@ type OdemeRow = {
   iptalIadeHareket: string | null;
 };
 
-function amountOf(row: OdemeRow): number {
+function grossOf(row: OdemeRow): number {
   const v = row.gercekTutar ?? row.tutar ?? 0;
   return Number.isFinite(v) ? v : 0;
+}
+
+/** Ödenmiş hareketlerde kısmi iade düşülür (toplamlar / banka dağılımı / grafik) */
+function amountOf(row: OdemeRow): number {
+  const v = grossOf(row);
+  return row.durum === DURUM_OK ? netOfRefunds(v, row.iptalIadeHareket) : v;
 }
 
 function effectiveBankId(row: OdemeRow): number | null {
@@ -523,7 +530,7 @@ export async function getOverview(q: OverviewQuery): Promise<OverviewPayload> {
   const recentItem = (row: (typeof recentRows)[number]) => ({
     id: row.id,
     number: row.odemeNo,
-    amount: formatMoneyTr(amountOf(row)),
+    amount: formatMoneyTr(grossOf(row)),
     at: row.tarih?.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) ?? '—',
   });
   const recentMoves = {

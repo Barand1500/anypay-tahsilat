@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { netOfRefunds } from '../lib/refunds.js';
 
 const DURUM_OK = 1;
 
@@ -40,9 +41,10 @@ function monthOf(d: Date): number {
   return d.getMonth() + 1;
 }
 
-function amountOf(gercekTutar: number, tutar: number): number {
+/** Ödenen tutar − kısmi iadeler (tam iade/iptal edilenler zaten durum=1 değil) */
+function amountOf(gercekTutar: number, tutar: number, iptalIade?: string | null): number {
   const v = gercekTutar ?? tutar ?? 0;
-  return Number.isFinite(v) ? v : 0;
+  return netOfRefunds(Number.isFinite(v) ? v : 0, iptalIade);
 }
 
 function bankLogoUrl(logo: string | null | undefined): string {
@@ -76,6 +78,7 @@ export async function getCardCollectionReport(
       select: {
         tutar: true,
         gercekTutar: true,
+        iptalIadeHareket: true,
         tarih: true,
         bankaId: true,
         sanalposBankaId: true,
@@ -121,7 +124,7 @@ export async function getCardCollectionReport(
   for (const r of payments) {
     if (!r.tarih) continue;
     if (!fullYear && !months.includes(monthOf(r.tarih))) continue;
-    const amt = amountOf(r.gercekTutar, r.tutar);
+    const amt = amountOf(r.gercekTutar, r.tutar, r.iptalIadeHareket);
     if (amt <= 0) continue;
 
     const bankKey = r.bankaId ?? r.sanalposBankaId;

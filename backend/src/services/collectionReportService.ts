@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { netOfRefunds } from '../lib/refunds.js';
 
 const DURUM_OK = 1;
 
@@ -104,6 +105,7 @@ export async function getCollectionReport(
         odemeNo: true,
         tutar: true,
         gercekTutar: true,
+        iptalIadeHareket: true,
         bankaKomisyonu: true,
         vadeFarki: true,
         tarih: true,
@@ -164,8 +166,11 @@ export async function getCollectionReport(
     if (!r.tarih) continue;
     const bankKey = r.bankaId ?? r.sanalposBankaId;
     const bank = bankKey != null ? bankMap.get(bankKey) : undefined;
-    const amount = Number(r.gercekTutar ?? r.tutar ?? 0) || 0;
-    const commission = Number(r.bankaKomisyonu ?? r.vadeFarki ?? 0) || 0;
+    const gross = Number(r.gercekTutar ?? r.tutar ?? 0) || 0;
+    const amount = netOfRefunds(gross, r.iptalIadeHareket);
+    // Kısmi iade varsa banka komisyonu da iade oranında düşer
+    const commissionGross = Number(r.bankaKomisyonu ?? r.vadeFarki ?? 0) || 0;
+    const commission = gross > 0 && amount < gross ? commissionGross * (amount / gross) : commissionGross;
     const payDay = dayKey(r.tarih);
     detail.push({
       id: r.odemeNo || String(r.id),
