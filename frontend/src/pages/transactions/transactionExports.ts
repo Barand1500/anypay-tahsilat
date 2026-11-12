@@ -1,10 +1,10 @@
 import { strToU8, zipSync } from 'fflate';
 import { TX_STATUS_LABEL, type Transaction } from './transactionTypes';
 
-/** Dışa aktarma sütunları: Tarih · Saat · İşlem No · Banka · Taksit · Tutar · Komisyon · Toplam · Müşteri Adı · Durum · Arşiv */
+/** Dışa aktarma sütunları: İşlem Tarihi · İşlem Saati · İşlem No · Banka · Taksit · Tutar · Komisyon · Toplam · Müşteri Adı · İşlem Durumu · Arşiv */
 export const TX_EXPORT_HEADER = [
-  'Tarih',
-  'Saat',
+  'İşlem Tarihi',
+  'İşlem Saati',
   'İşlem No',
   'Banka',
   'Taksit',
@@ -12,7 +12,7 @@ export const TX_EXPORT_HEADER = [
   'Komisyon',
   'Toplam',
   'Müşteri Adı',
-  'Durum',
+  'İşlem Durumu',
   'Arşiv',
 ] as const;
 
@@ -23,7 +23,7 @@ function dateParts(iso: string): { date: string; time: string } {
   if (Number.isNaN(d.getTime())) return { date: '', time: '' };
   const day = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
   return {
-    date: `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    date: day,
     time: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
   };
 }
