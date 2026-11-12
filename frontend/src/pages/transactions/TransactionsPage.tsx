@@ -17,6 +17,7 @@ import { DeleteTransactionsMenu } from './DeleteTransactionsMenu';
 import {
   formatMoneyTr, formatMoneyDisplay,
   formatTxDate,
+  formatTxDateLong,
   isVoidWindowOpen,
   TX_STATUS_LABEL,
   type Transaction,
@@ -252,7 +253,7 @@ export default function TransactionsPage() {
       'Müşteri',
       'Tutar',
       'Komisyon',
-      'Toplam',
+      'Kalan Toplam',
       'Arşiv',
     ];
     const body = filtered.map((t) => [
@@ -264,7 +265,7 @@ export default function TransactionsPage() {
       t.customerTitle,
       formatMoneyTr(t.amount),
       formatMoneyTr(t.commission),
-      formatMoneyTr(t.amount + t.commission),
+      formatMoneyTr(t.amount - t.commission),
       t.archived ? 'Evet' : 'Hayır',
     ]);
     const csv = [header, ...body]
@@ -283,7 +284,7 @@ export default function TransactionsPage() {
     const text = filtered
       .map(
         (t) =>
-          `${t.id}\t${formatTxDate(t.at)}\t${TX_STATUS_LABEL[t.status]}\t${t.bankName}\t${t.customerTitle}\t${formatMoneyTr(t.amount + t.commission)}`,
+          `${t.id}\t${formatTxDate(t.at)}\t${TX_STATUS_LABEL[t.status]}\t${t.bankName}\t${t.customerTitle}\t${formatMoneyTr(t.amount - t.commission)}`,
       )
       .join('\n');
     void navigator.clipboard.writeText(text);
@@ -604,12 +605,15 @@ export default function TransactionsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <div className="min-w-[880px]">
-            <div className="grid grid-cols-[minmax(140px,1fr)_minmax(160px,1.1fr)_minmax(180px,1.3fr)_minmax(130px,0.9fr)_120px] gap-3 border-b border-[var(--panel-line)] bg-[var(--panel-surface)]/40 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-[var(--panel-ink)]/50">
-              <span>No / Tarih</span>
-              <span>Durum / Sanalpos</span>
-              <span>Müşteri Ünvanı</span>
-              <span>Toplam</span>
+          <div className="min-w-[1180px]">
+            <div className="grid grid-cols-[minmax(170px,1.3fr)_minmax(130px,1fr)_minmax(80px,0.6fr)_minmax(150px,1.3fr)_minmax(100px,0.9fr)_minmax(100px,0.8fr)_minmax(110px,0.9fr)_120px] gap-3 border-b border-[var(--panel-line)] bg-[var(--panel-surface)]/40 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-[var(--panel-ink)]/50">
+              <span>Tarih</span>
+              <span>İşlem no</span>
+              <span>Taksit sayısı</span>
+              <span>Müşteri adı</span>
+              <span className="text-right">Tutar</span>
+              <span className="text-right">Komisyon</span>
+              <span className="text-right">Kalan toplam</span>
               <span className="text-right">İşlem</span>
             </div>
 
@@ -627,31 +631,27 @@ export default function TransactionsPage() {
                     navigate(`/hareketler/${tx.dbId}`);
                   }}
                   title="Detayı açmak için çift tıklayın"
-                  className="grid cursor-pointer grid-cols-[minmax(140px,1fr)_minmax(160px,1.1fr)_minmax(180px,1.3fr)_minmax(130px,0.9fr)_120px] gap-3 border-b border-[var(--panel-line)] px-5 py-3.5 transition hover:bg-[var(--panel-hover)]/50"
+                  className="grid cursor-pointer grid-cols-[minmax(170px,1.3fr)_minmax(130px,1fr)_minmax(80px,0.6fr)_minmax(150px,1.3fr)_minmax(100px,0.9fr)_minmax(100px,0.8fr)_minmax(110px,0.9fr)_120px] gap-3 border-b border-[var(--panel-line)] px-5 py-3.5 transition hover:bg-[var(--panel-hover)]/50"
                 >
+                  <div className="min-w-0">
+                    <CopyLine
+                      value={formatTxDateLong(tx.at)}
+                      onCopied={flash}
+                      className="text-[13px] font-medium tabular-nums text-[var(--panel-ink)]"
+                    />
+                    {tx.status !== 'paid' ? <StatusBadge status={tx.status} /> : null}
+                  </div>
+
                   <div className="min-w-0">
                     <CopyLine
                       value={tx.id}
                       onCopied={flash}
                       className="font-mono text-[13px] font-semibold tabular-nums text-[var(--panel-ink)]"
                     />
-                    <CopyLine
-                      value={formatTxDate(tx.at)}
-                      onCopied={flash}
-                      className="text-[12px] tabular-nums text-[var(--panel-muted)]"
-                    />
                   </div>
 
-                  <div className="min-w-0">
-                    <StatusBadge status={tx.status} />
-                    <CopyLine
-                      value={tx.bankName}
-                      onCopied={flash}
-                      className="mt-1 text-[13px] font-semibold text-[var(--color-brand-600)]"
-                    />
-                    <p className="text-[12px] font-medium text-sky-600/90 dark:text-sky-400">
-                      {tx.installments} Taksit
-                    </p>
+                  <div className="min-w-0 text-[13px] font-medium tabular-nums text-sky-600/90 dark:text-sky-400">
+                    {tx.installments} Taksit
                   </div>
 
                   <div className="min-w-0">
@@ -662,23 +662,29 @@ export default function TransactionsPage() {
                     />
                   </div>
 
-                  <div className="min-w-0 text-[12px] tabular-nums text-[var(--panel-muted)]">
+                  <div className="min-w-0 text-right text-[13px] tabular-nums">
                     <CopyLine
                       value={`${formatMoneyDisplay(tx.amount)}`}
                       raw={formatMoneyTr(tx.amount)}
                       onCopied={flash}
                       className="text-[var(--panel-ink)]"
                     />
+                  </div>
+
+                  <div className="min-w-0 text-right text-[13px] tabular-nums text-[var(--panel-muted)]">
                     <CopyLine
-                      value={`Komisyon: ${formatMoneyDisplay(tx.commission)}`}
+                      value={`${formatMoneyDisplay(tx.commission)}`}
                       raw={formatMoneyTr(tx.commission)}
                       onCopied={flash}
                     />
+                  </div>
+
+                  <div className="min-w-0 text-right text-[13px] font-bold tabular-nums">
                     <CopyLine
-                      value={`Toplam: ${formatMoneyDisplay(tx.amount + tx.commission)}`}
-                      raw={formatMoneyTr(tx.amount + tx.commission)}
+                      value={`${formatMoneyDisplay(tx.amount - tx.commission)}`}
+                      raw={formatMoneyTr(tx.amount - tx.commission)}
                       onCopied={flash}
-                      className="text-[13px] font-bold text-[var(--panel-ink)]"
+                      className="text-[var(--panel-ink)]"
                     />
                   </div>
 

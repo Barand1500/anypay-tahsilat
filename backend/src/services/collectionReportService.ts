@@ -24,6 +24,10 @@ export type CollectionReportRow = {
   branch: string;
   userId: string;
   userName: string;
+  /** Detay satırında dolu; Özet / Günlük toplamlarında boş (0) */
+  transactionNo: string;
+  installments: number;
+  customerName: string;
 };
 
 export type CollectionReportPayload = {
@@ -108,6 +112,9 @@ export async function getCollectionReport(
         sanalposBankaId: true,
         subeDepartmanId: true,
         kullaniciId: true,
+        taksit: true,
+        musteriId: true,
+        adsoyad: true,
       },
       orderBy: { tarih: 'desc' },
       take: 5000,
@@ -131,6 +138,12 @@ export async function getCollectionReport(
       orderBy: { adsoyad: 'asc' },
     }),
   ]);
+
+  const musteriIds = [...new Set(payments.map((p) => p.musteriId).filter((x): x is number => x != null))];
+  const musteriRows = musteriIds.length
+    ? await prisma.musteri.findMany({ where: { id: { in: musteriIds } }, select: { id: true, unvan: true } })
+    : [];
+  const musteriMap = new Map(musteriRows.map((m) => [m.id, (m.unvan || '').trim()]));
 
   const bankMap = new Map(
     banks.map((b) => [
@@ -166,6 +179,10 @@ export async function getCollectionReport(
       branch: (r.subeDepartmanId != null ? branchMap.get(r.subeDepartmanId) : null) || '—',
       userId: r.kullaniciId != null ? String(r.kullaniciId) : '',
       userName: (r.kullaniciId != null ? userMap.get(r.kullaniciId) : null) || '—',
+      transactionNo: r.odemeNo || String(r.id),
+      installments: r.taksit && r.taksit > 0 ? r.taksit : 1,
+      customerName:
+        ((r.musteriId != null ? musteriMap.get(r.musteriId) : '') || (r.adsoyad || '').trim()) || '—',
     });
   }
 
@@ -185,6 +202,9 @@ export async function getCollectionReport(
           ...r,
           id: `g-${key}`,
           collectionDate: r.paymentDate,
+          transactionNo: '',
+          installments: 0,
+          customerName: '',
         });
       }
     }
@@ -206,7 +226,16 @@ export async function getCollectionReport(
         if (r.paymentDate < prev.paymentDate) prev.paymentDate = r.paymentDate;
         if (r.collectionDate > prev.collectionDate) prev.collectionDate = r.collectionDate;
       } else {
-        map.set(key, { ...r, id: `o-${key}`, userId: '', userName: '—', branch: '—' });
+        map.set(key, {
+          ...r,
+          id: `o-${key}`,
+          userId: '',
+          userName: '—',
+          branch: '—',
+          transactionNo: '',
+          installments: 0,
+          customerName: '',
+        });
       }
     }
     rows = [...map.values()]

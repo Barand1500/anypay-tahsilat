@@ -86,7 +86,7 @@ export default function CollectionReportPage() {
     const q = query.trim().toLocaleLowerCase('tr');
     if (!q) return rows;
     return rows.filter((r) => {
-      const hay = `${r.bankName} ${r.userName} ${r.branch} ${formatMoneyTr(r.amount)}`.toLocaleLowerCase(
+      const hay = `${r.bankName} ${r.userName} ${r.branch} ${r.customerName} ${r.transactionNo} ${formatMoneyTr(r.amount)}`.toLocaleLowerCase(
         'tr',
       );
       return hay.includes(q);
@@ -146,11 +146,11 @@ export default function CollectionReportPage() {
   }
 
   function exportCsv() {
-    const header = 'Ödeme Tarihi;Tahsilat Tarihi;Banka;Tutar;Komisyon;Net\n';
+    const header = 'Ödeme Tarihi;Tahsilat Tarihi;Banka;Tutar;Komisyon;Net;Taksit Sayısı;Müşteri İsmi;İşlem No\n';
     const body = filtered
       .map(
         (r) =>
-          `${formatDateTr(r.paymentDate)};${formatDateTr(r.collectionDate)};${r.bankName};${formatMoneyTr(r.amount)};${formatMoneyTr(r.commission)};${formatMoneyTr(netOf(r))}`,
+          `${formatDateTr(r.paymentDate)};${formatDateTr(r.collectionDate)};${r.bankName};${formatMoneyTr(r.amount)};${formatMoneyTr(r.commission)};${formatMoneyTr(netOf(r))};${r.installments > 0 ? r.installments : ''};${r.customerName};${r.transactionNo}`,
       )
       .join('\n');
     const blob = new Blob(['\uFEFF' + header + body], { type: 'text/csv;charset=utf-8' });
@@ -167,7 +167,7 @@ export default function CollectionReportPage() {
     const text = filtered
       .map(
         (r) =>
-          `${formatDateTr(r.paymentDate)}\t${formatDateTr(r.collectionDate)}\t${r.bankName}\t${formatMoneyTr(r.amount)}\t${formatMoneyTr(r.commission)}\t${formatMoneyTr(netOf(r))}`,
+          `${formatDateTr(r.paymentDate)}\t${formatDateTr(r.collectionDate)}\t${r.bankName}\t${formatMoneyTr(r.amount)}\t${formatMoneyTr(r.commission)}\t${formatMoneyTr(netOf(r))}\t${r.installments > 0 ? r.installments : ''}\t${r.customerName}\t${r.transactionNo}`,
       )
       .join('\n');
     void navigator.clipboard.writeText(text);
@@ -310,14 +310,17 @@ export default function CollectionReportPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <div className="min-w-[840px]">
-            <div className="grid grid-cols-[1fr_1fr_1.4fr_1fr_1.1fr_1fr] gap-3 border-b border-[var(--panel-line)] bg-[var(--panel-surface)]/40 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-[var(--panel-ink)]/50">
+          <div className="min-w-[1180px]">
+            <div className="grid grid-cols-[1fr_1fr_1.4fr_1fr_1.1fr_1fr_0.8fr_1.5fr_1.3fr] gap-3 border-b border-[var(--panel-line)] bg-[var(--panel-surface)]/40 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-[var(--panel-ink)]/50">
               <span>Ödeme tarihi</span>
               <span>Tahsilat tarihi</span>
               <span>Banka</span>
               <span className="text-right">Tutar</span>
               <span className="text-right">Banka komisyonu</span>
               <span className="text-right">Net tutar</span>
+              <span className="text-right">Taksit sayısı</span>
+              <span>Müşteri ismi</span>
+              <span>İşlem no</span>
             </div>
 
             {loading ? (
@@ -328,7 +331,7 @@ export default function CollectionReportPage() {
               slice.map((r) => (
                 <div
                   key={r.id}
-                  className="grid grid-cols-[1fr_1fr_1.4fr_1fr_1.1fr_1fr] gap-3 border-b border-[var(--panel-line)] px-5 py-3.5 text-sm transition hover:bg-[var(--panel-hover)]/50"
+                  className="grid grid-cols-[1fr_1fr_1.4fr_1fr_1.1fr_1fr_0.8fr_1.5fr_1.3fr] gap-3 border-b border-[var(--panel-line)] px-5 py-3.5 text-sm transition hover:bg-[var(--panel-hover)]/50"
                 >
                   <span className="tabular-nums text-[var(--panel-ink)]">{formatDateTr(r.paymentDate)}</span>
                   <span className="tabular-nums text-[var(--panel-ink)]">
@@ -348,6 +351,15 @@ export default function CollectionReportPage() {
                   </span>
                   <span className="text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
                     {formatMoneyDisplay(netOf(r))}
+                  </span>
+                  <span className="text-right tabular-nums text-[var(--panel-ink)]">
+                    {r.installments > 0 ? r.installments : '—'}
+                  </span>
+                  <span className="truncate text-[var(--panel-ink)]" title={r.customerName || undefined}>
+                    {r.customerName || '—'}
+                  </span>
+                  <span className="truncate font-mono text-[13px] text-[var(--panel-ink)]" title={r.transactionNo || undefined}>
+                    {r.transactionNo || '—'}
                   </span>
                 </div>
               ))

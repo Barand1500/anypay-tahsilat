@@ -12,6 +12,10 @@ export type CollectionRow = {
   branch: string;
   userId: string;
   userName: string;
+  /** Özet / Günlük satırlarında boş (0) */
+  transactionNo: string;
+  installments: number;
+  customerName: string;
 };
 
 export const REPORT_TYPE_OPTIONS = [
