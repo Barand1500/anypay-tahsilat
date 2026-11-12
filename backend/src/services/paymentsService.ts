@@ -1279,9 +1279,11 @@ export async function reversePayment(
       if (!central.success) {
         await writePanelLog(
           actorUserId,
-          `Ödeme - Merkezi API HATA · iptal/iade · #${row.odemeNo} · ${central.message.slice(0, 400)}`,
+          `Ödeme - Merkezi API HATA · iptal/iade · #${row.odemeNo} · ${central.message.slice(0, 400)}${central.responseCode ? ` · banka kodu: ${central.responseCode}` : ''}${central.adapter ? ` · adapter: ${central.adapter}` : ''}`,
         );
-        throw new PaymentsError(central.message || 'Merkezi iptal/iade reddetti');
+        throw new PaymentsError(
+          `${central.message || 'Merkezi iptal/iade reddetti'}${central.responseCode ? ` (banka kodu: ${central.responseCode})` : ''}`,
+        );
       }
       await writePanelLog(
         actorUserId,
