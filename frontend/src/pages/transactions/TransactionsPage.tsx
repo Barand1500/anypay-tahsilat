@@ -611,9 +611,9 @@ export default function TransactionsPage() {
               <span>İşlem no</span>
               <span>Taksit sayısı</span>
               <span>Müşteri adı</span>
-              <span className="text-right">Tutar</span>
-              <span className="text-right">Komisyon</span>
-              <span className="text-right">Kalan toplam</span>
+              <span>Tutar</span>
+              <span>Komisyon</span>
+              <span>Kalan toplam</span>
               <span className="text-right">İşlem</span>
             </div>
 
@@ -662,7 +662,7 @@ export default function TransactionsPage() {
                     />
                   </div>
 
-                  <div className="min-w-0 text-right text-[13px] tabular-nums">
+                  <div className="min-w-0 text-[13px] tabular-nums">
                     <CopyLine
                       value={`${formatMoneyDisplay(tx.amount)}`}
                       raw={formatMoneyTr(tx.amount)}
@@ -671,7 +671,7 @@ export default function TransactionsPage() {
                     />
                   </div>
 
-                  <div className="min-w-0 text-right text-[13px] tabular-nums text-[var(--panel-muted)]">
+                  <div className="min-w-0 text-[13px] tabular-nums text-[var(--panel-muted)]">
                     <CopyLine
                       value={`${formatMoneyDisplay(tx.commission)}`}
                       raw={formatMoneyTr(tx.commission)}
@@ -679,7 +679,7 @@ export default function TransactionsPage() {
                     />
                   </div>
 
-                  <div className="min-w-0 text-right text-[13px] font-bold tabular-nums">
+                  <div className="min-w-0 text-[13px] font-bold tabular-nums">
                     <CopyLine
                       value={`${formatMoneyDisplay(tx.amount - tx.commission)}`}
                       raw={formatMoneyTr(tx.amount - tx.commission)}
