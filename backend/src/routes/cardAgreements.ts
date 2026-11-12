@@ -113,6 +113,8 @@ cardAgreementsRouter.get('/rates', async (req, res) => {
       segment,
       amount: Number.isFinite(amount) ? amount : 0,
       allowAllFallback: !strictSegments,
+      // Taksit Seçenekleri penceresi (strict) yalnızca bankanın kendi tablosunu gösterir
+      defaultPosFallback: !strictSegments,
     });
     return sendSuccess(res, data);
   } catch (err) {

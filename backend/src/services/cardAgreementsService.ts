@@ -322,6 +322,8 @@ export async function resolveAgreementRates(opts: {
   segment?: 'bireysel' | 'ticari' | 'tumu' | 'serbest';
   amount: number;
   allowAllFallback?: boolean;
+  /** Kartın bankasının anlaşması/POS'u yoksa varsayılan POS tablosuna düş (karşılaştırma penceresi kapatır: yalnızca bankanın kendi tablosu görünür) */
+  defaultPosFallback?: boolean;
 }): Promise<{
   agreementCode: string | null;
   bankId: number | null;
@@ -353,7 +355,7 @@ export async function resolveAgreementRates(opts: {
     code = await resolvePosFallbackAgreementCode(rateBankId ?? null);
     // Kartın bankası biliniyor ama kendi anlaşması / POS'u yok → ödemeyi çekecek varsayılan POS'un anlaşması
     // (komisyonu işyeri o bankaya öder). Banka hiç bilinmiyorsa (BIN yok) tek çekim kalır.
-    if (!code && (rateBankId != null || rateBankName)) {
+    if (!code && opts.defaultPosFallback !== false && (rateBankId != null || rateBankName)) {
       const def = await resolveDefaultPosRatesBank();
       if (def && def.bankId !== rateBankId) code = await resolvePosFallbackAgreementCode(def.bankId);
     }

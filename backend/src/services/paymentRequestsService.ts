@@ -544,6 +544,7 @@ export async function getPaymentRequestInstallmentCompare(
           segment: 'tumu',
           amount,
           allowAllFallback: false,
+          defaultPosFallback: false,
         });
         for (const key of ['tumu', 'bireysel', 'ticari'] as const) {
           const src = data.rowsBySegment?.[key] ?? (key === 'tumu' ? data.rows ?? [] : []);
