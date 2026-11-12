@@ -14,6 +14,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { Footer } from './Footer';
 import { GlobalSearch } from './GlobalSearch';
 import { Header } from './Header';
+import { MobileNav } from './MobileNav';
 import { QuickAccessProvider } from './QuickAccessContext';
 import { RatesProvider } from './RatesContext';
 import { Sidebar } from './Sidebar';
@@ -157,32 +158,36 @@ function AppShellInner() {
     <>
       <div
         data-app-shell
-        className="flex h-screen overflow-hidden bg-[var(--panel-bg)] text-[var(--panel-ink)]"
+        className="flex h-[100dvh] overflow-hidden bg-[var(--panel-bg)] text-[var(--panel-ink)] md:h-screen"
         style={
           {
             ['--app-footer-offset']: `${FOOTER_H}px`,
           } as CSSProperties
         }
       >
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+        {/* Telefonda sol menü yok; yerine alt dock (MobileNav) */}
+        <div className="hidden md:contents">
+          <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+        </div>
 
         <div className="relative flex min-w-0 flex-1 flex-col">
           <div className="shrink-0 overflow-hidden" style={{ height: HEADER_H }}>
             <Header onOpenSearch={() => setSearchOpen(true)} />
           </div>
 
-          <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5 lg:p-6">
+          <main data-app-main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5 lg:p-6">
             <RouteViewGate>
               <Outlet />
             </RouteViewGate>
           </main>
 
-          <div className="shrink-0 overflow-hidden" style={{ height: FOOTER_H }}>
+          <div className="hidden shrink-0 overflow-hidden md:block" style={{ height: FOOTER_H }}>
             <Footer />
           </div>
         </div>
       </div>
 
+      <MobileNav />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       {user?.mustChangePassword && !changingTemporaryPassword ? (
         <div className="fixed inset-0 z-[10080] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
