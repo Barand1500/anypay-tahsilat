@@ -19,6 +19,8 @@ export type CollectionReportRow = {
   collectionDate: string;
   bankId: string;
   bankName: string;
+  /** Bankanın uzun (resmi) adı */
+  bankFullName: string;
   bankLogo: string;
   amount: number;
   commission: number;
@@ -152,6 +154,7 @@ export async function getCollectionReport(
       b.id,
       {
         name: (b.kisaAdi || b.adi || `Banka #${b.id}`).trim(),
+        fullName: (b.adi || b.kisaAdi || `Banka #${b.id}`).trim(),
         logo: bankLogoUrl(b.logo),
       },
     ]),
@@ -178,6 +181,7 @@ export async function getCollectionReport(
       collectionDate: collectionDay(r.tahsilGunu, r.tarih) || payDay,
       bankId: bankKey != null ? String(bankKey) : '',
       bankName: bank?.name ?? '—',
+      bankFullName: bank?.fullName ?? '—',
       bankLogo: bank?.logo ?? '',
       amount: Math.round(amount * 100) / 100,
       commission: Math.round(commission * 100) / 100,

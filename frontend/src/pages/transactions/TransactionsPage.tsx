@@ -582,14 +582,14 @@ export default function TransactionsPage() {
         <div className="overflow-x-auto">
           <div className="min-w-[1320px]">
             <div className="grid grid-cols-[minmax(170px,1.3fr)_minmax(130px,1fr)_minmax(150px,1.2fr)_minmax(150px,1.2fr)_minmax(80px,0.6fr)_minmax(100px,0.9fr)_minmax(100px,0.8fr)_minmax(110px,0.9fr)_120px] gap-3 border-b border-[var(--panel-line)] bg-[var(--panel-surface)]/40 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-[var(--panel-ink)]/50">
-              <span>Tarih</span>
+              <span>İşlem tarihi</span>
               <span>İşlem numarası</span>
-              <span>Müşteri adı</span>
+              <span>Müşteri</span>
               <span>Banka</span>
               <span>Taksit</span>
               <span className="text-right">Tutar</span>
               <span className="text-right">Komisyon</span>
-              <span className="text-right">Kalan toplam</span>
+              <span className="text-right">Toplam</span>
               <span className="text-right">İşlem</span>
             </div>
 

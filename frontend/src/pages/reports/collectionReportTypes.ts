@@ -6,6 +6,8 @@ export type CollectionRow = {
   collectionDate: string;
   bankId: string;
   bankName: string;
+  /** Bankanın uzun (resmi) adı */
+  bankFullName?: string;
   bankLogo: string;
   amount: number;
   commission: number;

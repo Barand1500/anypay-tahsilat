@@ -320,7 +320,7 @@ export default function CollectionReportPage() {
               <span>Tahsil tarihi</span>
               <span>İşlem numarası</span>
               <span>Banka</span>
-              <span className="text-right">Taksit sayısı</span>
+              <span className="text-right">Taksit</span>
               <span className="text-right">Tutar</span>
               <span className="text-right">Komisyon</span>
               <span className="text-right">Toplam</span>
@@ -346,7 +346,9 @@ export default function CollectionReportPage() {
                     {r.bankLogo ? (
                       <img src={r.bankLogo} alt="" className="h-6 w-6 shrink-0 object-contain" />
                     ) : null}
-                    <span className="truncate font-medium">{r.bankName}</span>
+                    <span className="truncate font-medium" title={r.bankFullName || r.bankName}>
+                      {r.bankFullName || r.bankName}
+                    </span>
                   </span>
                   <span className="text-right tabular-nums text-[var(--panel-ink)]">
                     {r.installments > 0 ? r.installments : '—'}

@@ -1,12 +1,12 @@
 import { strToU8, zipSync } from 'fflate';
 import { TX_STATUS_LABEL, type Transaction } from './transactionTypes';
 
-/** Dışa aktarma sütunları: İşlem Tarihi · İşlem Saati · İşlem Numarası · Müşteri Adı · Banka · Taksit · Tutar · Komisyon · Toplam · Durumu · Arşiv */
+/** Dışa aktarma sütunları: İşlem Tarihi · İşlem Saati · İşlem Numarası · Müşteri · Banka · Taksit · Tutar · Komisyon · Toplam · Durumu · Arşiv */
 export const TX_EXPORT_HEADER = [
   'İşlem Tarihi',
   'İşlem Saati',
   'İşlem Numarası',
-  'Müşteri Adı',
+  'Müşteri',
   'Banka',
   'Taksit',
   'Tutar',

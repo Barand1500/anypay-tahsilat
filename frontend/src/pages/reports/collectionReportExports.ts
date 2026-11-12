@@ -7,7 +7,7 @@ export const COLLECTION_EXPORT_HEADER = [
   'Tahsil Tarihi',
   'İşlem Numarası',
   'Banka',
-  'Taksit Sayısı',
+  'Taksit',
   'Tutar',
   'Komisyon',
   'Toplam',
