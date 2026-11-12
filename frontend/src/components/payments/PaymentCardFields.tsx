@@ -270,31 +270,31 @@ export function PaymentCardFields(props: Props) {
           onBlur={props.onCardBlur}
           inputMode="numeric"
           autoComplete="cc-number"
-          className="!pr-[7rem] font-mono tabular-nums"
+          className="!pr-[8.5rem] font-mono tabular-nums"
           endAdornment={
-            props.cardFaulty ? (
-              <FaultBadge />
-            ) : props.cardOk ? (
-              <OkBadge />
-            ) : props.bank?.logo ? (
-              <img
-                src={props.bank.logo}
-                alt=""
-                title={props.bank.name}
-                className="h-7 w-auto max-w-[80px] object-contain"
-              />
-            ) : props.bank ? (
-              <span
-                title={props.bank.name}
-                className="max-w-[5.5rem] truncate rounded-md bg-[var(--panel-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--panel-ink)]"
-              >
-                {props.bank.name}
-              </span>
-            ) : (
-              <span className="rounded-md bg-[var(--panel-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--panel-muted)]">
-                BIN
-              </span>
-            )
+            <span className="flex items-center gap-2">
+              {/* Banka logosu her zaman görünür; ✓ / ✕ işareti logonun yanında */}
+              {props.bank?.logo ? (
+                <img
+                  src={props.bank.logo}
+                  alt=""
+                  title={props.bank.name}
+                  className="h-7 w-auto max-w-[80px] object-contain"
+                />
+              ) : props.bank ? (
+                <span
+                  title={props.bank.name}
+                  className="max-w-[5.5rem] truncate rounded-md bg-[var(--panel-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--panel-ink)]"
+                >
+                  {props.bank.name}
+                </span>
+              ) : !props.cardFaulty && !props.cardOk ? (
+                <span className="rounded-md bg-[var(--panel-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--panel-muted)]">
+                  BIN
+                </span>
+              ) : null}
+              {props.cardFaulty ? <FaultBadge /> : props.cardOk ? <OkBadge /> : null}
+            </span>
           }
         />
       </div>
