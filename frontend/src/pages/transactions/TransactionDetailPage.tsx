@@ -103,7 +103,8 @@ export default function TransactionDetailPage() {
 
   const date = tx.at ? formatTxDate(tx.at) : '—';
   const installmentLabel = tx.installments <= 1 ? 'Tek Çekim' : `${tx.installments} Taksit`;
-  const total = tx.amount + tx.commission;
+  // Toplam: Tutar − Komisyon (Hareketler listesindeki ile aynı)
+  const total = tx.amount - tx.commission;
 
   return (
     <div className="space-y-3 pb-8">
@@ -126,13 +127,13 @@ export default function TransactionDetailPage() {
           <Value label="Telefon" value={maskPhoneForDekont(tx.dekont.cardHolderPhoneMasked)} />
           <Value label="Tutar" value={formatMoneyDisplay(tx.amount)} />
           <Value label="Komisyon" value={formatMoneyDisplay(tx.commission)} />
-          <Value label="Komisyonlu Tutar" value={formatMoneyDisplay(total)} />
+          <Value label="Toplam" value={formatMoneyDisplay(total)} />
         </Section>
 
         <Section title="Ödeme Bilgileri">
           <Value label="Taksit" value={installmentLabel} />
-          <Value label="Müşteri Komisyonu" value={`% ${formatMoneyDisplay(tx.detail.customerCommission)}`} />
-          <Value label="Banka Komisyonu" value={`% ${formatMoneyDisplay(tx.detail.bankCommission)}`} />
+          <Value label="Müşteri Komisyonu" value={formatMoneyDisplay(tx.detail.customerCommission)} />
+          <Value label="Banka Komisyonu" value={formatMoneyDisplay(tx.detail.bankCommission)} />
           <Value label="Puan" value="0" />
           <Value label="Ek Taksit" value="0" />
           <Value label="Ödendi" value={tx.status === 'paid' ? 'Evet' : TX_STATUS_LABEL[tx.status]} />

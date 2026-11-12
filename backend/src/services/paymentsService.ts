@@ -557,7 +557,10 @@ async function hydrate(
         };
       }
     }
-    const customerCommission = Math.max(0, amount - Number(r.gercekTutar ?? r.tutar ?? 0));
+    // Müşteriden alınan komisyon: komisyon dahil ödemede çekilen tutar − yazılan tutar; aksi halde 0
+    const customerCommission = r.komisyonDahil
+      ? Math.max(0, Math.round((amount - (Number(r.tutar) || 0)) * 100) / 100)
+      : 0;
     const collectionDay =
       (r.tahsilGunu || '').trim() || cardBin.collectionDay || '';
     const blockDay = (r.blokeGunu || '').trim() || cardBin.blockDay || '';
@@ -645,6 +648,11 @@ function expiryMmyy(raw: string): string {
   if (d.length === 4) return d;
   if (d.length === 6) return d.slice(0, 2) + d.slice(-2);
   return d;
+}
+
+/** Kuruşa yuvarla — yarım kuruş yukarı (1,035 → 1,04). Kayda yazılan ve bankaya giden tutar aynı olsun diye tek yerden. */
+function roundKurus(n: number): number {
+  return Math.round(Number((n * 100).toPrecision(12))) / 100;
 }
 
 export async function createPayment(input: CreatePaymentInput): Promise<PublicPayment> {
@@ -755,14 +763,15 @@ export async function createPayment(input: CreatePaymentInput): Promise<PublicPa
     settlementRepaired: settlementLocked,
   });
 
-  const chargedAmount = input.commissionIncluded
-    ? amountTry * (1 + commissionPct / 100)
-    : amountTry;
+  // Karttan çekilecek tutar: kuruşa yuvarlanır; aynı sayı hem kayda yazılır hem bankaya gider
+  const chargedAmount = roundKurus(
+    input.commissionIncluded ? amountTry * (1 + commissionPct / 100) : amountTry,
+  );
 
   // Banka komisyonu TL tutarı: komisyon dahilse müşteriye eklenen kısım, değilse işyerinin üstlendiği (tutar × oran)
   const commissionAmount =
     commissionPct > 0
-      ? Math.round((input.commissionIncluded ? chargedAmount - amountTry : (amountTry * commissionPct) / 100) * 100) / 100
+      ? roundKurus(input.commissionIncluded ? chargedAmount - amountTry : (amountTry * commissionPct) / 100)
       : 0;
 
   const istekNo = (input.istekNo || '').trim() || null;

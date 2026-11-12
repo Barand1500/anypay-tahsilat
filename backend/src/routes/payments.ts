@@ -252,7 +252,7 @@ paymentsRouter.post('/:id/dekont/email', async (req: AuthedRequest, res) => {
     const tx = await getPayment(id);
     const format = parseDekontFormat(parsed.data.format);
     const pdf = await buildDekontPdf(tx, format);
-    const total = (tx.amount + tx.commission).toLocaleString('tr-TR', {
+    const total = tx.amount.toLocaleString('tr-TR', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });

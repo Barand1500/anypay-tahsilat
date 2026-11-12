@@ -767,7 +767,7 @@ function drawRichBlock(
       rightRows = rightRows
         .filter(([k, v]) => !((k === 'KART MARKASI' || k === 'KART TÜRÜ') && (!v || v === '—')))
         .map(([k, v]): [string, string] => {
-          if (k === 'TUTAR' || k === 'KOMİSYON') return [k, `${v} ₺`];
+          if (k === 'TUTAR' || k === 'KOMİSYON') return [k, `${String(v).replace(/\s*(₺|TL)\s*$/, '')} ₺`];
           if (k === 'TOPLAM') return [k, v.replace(/ TL$/, ' ₺')];
           return [k, v];
         });
@@ -1015,7 +1015,11 @@ async function buildBlocksPdf(tx: PublicPaymentRow, format: DekontPdfFormat): Pr
   const page = doc.addPage([w, h]);
   const { font, bold } = await embedPdfFonts(doc);
   const d = tx.dekont;
-  const total = tx.amount + tx.commission;
+  // Karttan çekilen tutar (komisyon dahilse zaten içinde); komisyon bir daha eklenmez
+  const total = tx.amount;
+  // Müşteri nüshasında: Tutar (komisyonsuz), Komisyon (müşteriden alınan), Toplam (çekilen)
+  const customerCommission = tx.detail.commissionIncluded ? tx.detail.customerCommission : 0;
+  const baseAmount = tx.detail.commissionIncluded ? Math.max(0, total - customerCommission) : total;
   const { date, time } = splitDateTime(tx.at);
 
   let brandLogoUrl = '';
@@ -1072,15 +1076,15 @@ async function buildBlocksPdf(tx: PublicPaymentRow, format: DekontPdfFormat): Pr
     identityNo: maskIdentity(d.identityNo || ''),
     holderPhone: maskPhone(d.cardHolderPhone || d.cardHolderPhoneMasked || ''),
     description: d.description || '-',
-    amountOnly: money(tx.amount),
-    commissionOnly: money(tx.commission),
+    amountOnly: money(baseAmount),
+    commissionOnly: money(customerCommission),
     installments: tx.installments,
     status: tx.status,
     slipTitle: slipTitle(tx),
     amountTotal: `${moneyStr} TL`,
     amountDetail:
-      tx.commission > 0
-        ? `Tutar ${money(tx.amount)} · Komisyon ${money(tx.commission)}`
+      customerCommission > 0
+        ? `Tutar ${money(baseAmount)} · Komisyon ${money(customerCommission)}`
         : null,
     legalLine: legal,
     legalBox1: `Kredi kartımdan / banka kartımdan ${moneyStr} TL tutarın ${d.merchantTitle || ''} adına çekilmesini ve ilgili tutarın üye işyerine aktarılmasını kabul ederim.`,
