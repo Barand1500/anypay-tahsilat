@@ -1,18 +1,18 @@
 import { strToU8, zipSync } from 'fflate';
 import { TX_STATUS_LABEL, type Transaction } from './transactionTypes';
 
-/** Dışa aktarma sütunları: İşlem Tarihi · İşlem Saati · İşlem No · Banka · Taksit · Tutar · Komisyon · Toplam · Müşteri Adı · İşlem Durumu · Arşiv */
+/** Dışa aktarma sütunları: İşlem Tarihi · İşlem Saati · İşlem Numarası · Müşteri Adı · Banka · Taksit · Tutar · Komisyon · Toplam · Durumu · Arşiv */
 export const TX_EXPORT_HEADER = [
   'İşlem Tarihi',
   'İşlem Saati',
-  'İşlem No',
+  'İşlem Numarası',
+  'Müşteri Adı',
   'Banka',
   'Taksit',
   'Tutar',
   'Komisyon',
   'Toplam',
-  'Müşteri Adı',
-  'İşlem Durumu',
+  'Durumu',
   'Arşiv',
 ] as const;
 
@@ -85,12 +85,12 @@ export function exportTransactionsCsv(list: Transaction[]) {
     r.date,
     r.time,
     r.no,
+    r.customer,
     r.bank,
     String(r.installments),
     money(r.amount),
     money(r.commission),
     money(r.total),
-    r.customer,
     r.status,
     r.archived,
   ]);
@@ -138,12 +138,12 @@ export function exportTransactionsXlsx(list: Transaction[]) {
         text(`A${n}`, r.date),
         text(`B${n}`, r.time),
         text(`C${n}`, r.no),
-        text(`D${n}`, r.bank),
-        num(`E${n}`, r.installments),
-        num(`F${n}`, r.amount, 2),
-        num(`G${n}`, r.commission, 2),
-        num(`H${n}`, r.total, 2),
-        text(`I${n}`, r.customer),
+        text(`D${n}`, r.customer),
+        text(`E${n}`, r.bank),
+        num(`F${n}`, r.installments),
+        num(`G${n}`, r.amount, 2),
+        num(`H${n}`, r.commission, 2),
+        num(`I${n}`, r.total, 2),
         text(`J${n}`, r.status),
         text(`K${n}`, r.archived),
       ].join('');
@@ -151,7 +151,7 @@ export function exportTransactionsXlsx(list: Transaction[]) {
     })
     .join('');
   const last = Math.max(1, rows.length + 1);
-  const widths = [18, 11, 18, 34, 8, 16, 14, 16, 30, 12, 8];
+  const widths = [18, 12, 18, 30, 34, 8, 16, 14, 16, 12, 8];
   const cols = widths
     .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`)
     .join('');
