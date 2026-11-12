@@ -23,6 +23,7 @@ import {
   type Transaction,
   type TxStatus,
 } from './transactionTypes';
+import { exportTransactionsCsv, exportTransactionsXlsx } from './transactionExports';
 
 const PAGE_MIN = 5;
 const PAGE_MAX = 50;
@@ -244,40 +245,11 @@ export default function TransactionsPage() {
   }
 
   function exportCsv() {
-    const header = [
-      'No',
-      'Tarih',
-      'Durum',
-      'Banka',
-      'Taksit',
-      'Müşteri',
-      'Tutar',
-      'Komisyon',
-      'Kalan Toplam',
-      'Arşiv',
-    ];
-    const body = filtered.map((t) => [
-      t.id,
-      formatTxDate(t.at),
-      TX_STATUS_LABEL[t.status],
-      t.bankName,
-      String(t.installments),
-      t.customerTitle,
-      formatMoneyTr(t.amount),
-      formatMoneyTr(t.commission),
-      formatMoneyTr(t.amount - t.commission),
-      t.archived ? 'Evet' : 'Hayır',
-    ]);
-    const csv = [header, ...body]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';'))
-      .join('\r\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'hareketler.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    exportTransactionsCsv(filtered);
+  }
+
+  function exportXlsx() {
+    exportTransactionsXlsx(filtered);
   }
 
   function copyList() {
@@ -593,7 +565,7 @@ export default function TransactionsPage() {
                 className="w-44 rounded-xl border border-[var(--panel-line)] bg-[var(--panel-surface)] py-2 pl-9 pr-3 text-sm text-[var(--panel-ink)] outline-none focus:border-[var(--color-brand-500)] sm:w-56"
               />
             </div>
-            <ExportDropdown onCsv={exportCsv} onCopy={copyList} />
+            <ExportDropdown onCsv={exportCsv} onExcel={exportXlsx} onCopy={copyList} />
             <DeleteTransactionsMenu
               token={token}
               onDeleted={(message) => {
