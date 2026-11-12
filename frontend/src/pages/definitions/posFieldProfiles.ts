@@ -254,6 +254,9 @@ export function resolvePosFieldProfile(
     id === 'infra-isbank' ||
     id === 'infra-ziraat' ||
     id === 'infra-halkbank' ||
+    id === 'infra-turkiyefinans' ||
+    blob.includes('türkiye finans') ||
+    blob.includes('turkiye finans') ||
     blob.includes('iş bank') ||
     blob.includes('is bank') ||
     blob.includes('ziraat') ||

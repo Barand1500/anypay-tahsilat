@@ -332,6 +332,7 @@ function assertCredentials(input: {
     infra.includes('isbank') ||
     infra.includes('ziraat') ||
     infra.includes('halkbank') ||
+    infra.includes('turkiyefinans') ||
     infra.includes('nestpay')
   ) {
     if (!securityKey) throw new VirtualPosError('Mağaza Anahtarı gerekli');

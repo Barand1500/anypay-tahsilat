@@ -38,6 +38,7 @@ export const VIRTUAL_POS_INFRASTRUCTURES = [
   { id: 'infra-isbank', label: 'İŞ BANKASI SANAL POS' },
   { id: 'infra-ziraat', label: 'ZİRAAT BANKASI SANAL POS' },
   { id: 'infra-halkbank', label: 'HALK BANKASI SANAL POS' },
+  { id: 'infra-turkiyefinans', label: 'TÜRKİYE FİNANS KATILIM SANAL POS' },
   { id: 'infra-garanti', label: 'GARANTİ SANAL POS' },
   { id: 'infra-qnb', label: 'QNB SANAL POS' },
   { id: 'infra-vakifbank', label: 'VAKIFBANK SANAL POS' },
