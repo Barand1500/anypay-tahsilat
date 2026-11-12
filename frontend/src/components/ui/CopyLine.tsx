@@ -4,11 +4,14 @@ type Props = {
   value: string;
   raw?: string;
   className?: string;
+  /** Rakam sütunlarında 'right': yazı sağa yaslı, kopyala ikonu solda */
+  align?: 'left' | 'right';
   onCopied: (msg: string) => void;
 };
 
 /** Satır hücresi — hover’da kopyala (müşteriler ile aynı) */
-export function CopyLine({ value, raw, className = '', onCopied }: Props) {
+export function CopyLine({ value, raw, className = '', align = 'left', onCopied }: Props) {
+  const right = align === 'right';
   const [ok, setOk] = useState(false);
 
   async function copy() {
@@ -32,14 +35,14 @@ export function CopyLine({ value, raw, className = '', onCopied }: Props) {
         void copy();
       }}
       className={[
-        'group/copy relative block w-full max-w-full truncate rounded-md py-0.5 text-left transition hover:bg-[var(--panel-hover)]/80',
+        `group/copy relative block w-full max-w-full truncate rounded-md py-0.5 ${right ? 'text-right' : 'text-left'} transition hover:bg-[var(--panel-hover)]/80`,
         className,
       ].join(' ')}
     >
-      <span className="pr-6">{value}</span>
+      <span className={right ? 'pl-6' : 'pr-6'}>{value}</span>
       <span
         className={[
-          'pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 rounded p-0.5 transition',
+          `pointer-events-none absolute ${right ? 'left-0' : 'right-0'} top-1/2 -translate-y-1/2 rounded p-0.5 transition`,
           ok
             ? 'bg-emerald-500/15 text-emerald-600 opacity-100'
             : 'text-[var(--panel-muted)] opacity-0 group-hover/copy:opacity-100',

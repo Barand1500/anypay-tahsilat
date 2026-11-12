@@ -587,9 +587,9 @@ export default function TransactionsPage() {
               <span>Müşteri adı</span>
               <span>Banka</span>
               <span>Taksit</span>
-              <span>Tutar</span>
-              <span>Komisyon</span>
-              <span>Kalan toplam</span>
+              <span className="text-right">Tutar</span>
+              <span className="text-right">Komisyon</span>
+              <span className="text-right">Kalan toplam</span>
               <span className="text-right">İşlem</span>
             </div>
 
@@ -655,6 +655,7 @@ export default function TransactionsPage() {
                     <CopyLine
                       value={`${formatMoneyDisplay(tx.amount)}`}
                       raw={formatMoneyTr(tx.amount)}
+                      align="right"
                       onCopied={flash}
                       className="text-[var(--panel-ink)]"
                     />
@@ -664,6 +665,7 @@ export default function TransactionsPage() {
                     <CopyLine
                       value={`${formatMoneyDisplay(tx.commission)}`}
                       raw={formatMoneyTr(tx.commission)}
+                      align="right"
                       onCopied={flash}
                     />
                   </div>
@@ -672,6 +674,7 @@ export default function TransactionsPage() {
                     <CopyLine
                       value={`${formatMoneyDisplay(tx.amount - tx.commission)}`}
                       raw={formatMoneyTr(tx.amount - tx.commission)}
+                      align="right"
                       onCopied={flash}
                       className="text-[var(--panel-ink)]"
                     />
