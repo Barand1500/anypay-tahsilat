@@ -155,6 +155,22 @@ export default function QuickPayPage() {
     ? availableBankRows.find((row) => row.n === pickedInstall.n)
     : null;
 
+  // Bu bankada tek taksit seçeneği varsa otomatik seçili gelir; birden fazla varsa kullanıcı seçer
+  const autoPickRef = useRef(false);
+  useEffect(() => {
+    if (!bank || ratesLoading || cardDigits.length < 6) return;
+    if (availableBankRows.length === 1) {
+      const only = availableBankRows[0]!;
+      if (!pickedInstall || pickedInstall.bank.id !== bank.id || pickedInstall.n !== only.n) {
+        autoPickRef.current = true;
+        setPickedInstall({ n: only.n, bank });
+      }
+    } else if (autoPickRef.current && pickedInstall) {
+      autoPickRef.current = false;
+      setPickedInstall(null);
+    }
+  }, [availableBankRows, bank, ratesLoading, cardDigits.length, pickedInstall]);
+
   // Tutar / alt limit değişince geçersiz seçimi düşür
   useEffect(() => {
     if (!bank || !pickedInstall) return;
@@ -619,7 +635,10 @@ export default function QuickPayPage() {
             <InstallmentPlanSection
               rows={availableBankRows}
               selectedN={pickedInstall?.bank.id === bank.id ? pickedInstall.n : null}
-              onSelect={(n) => setPickedInstall({ n, bank })}
+              onSelect={(n) => {
+                autoPickRef.current = false;
+                setPickedInstall({ n, bank });
+              }}
               baseAmount={chargeAmount}
               commissionIncluded
               loading={ratesLoading}

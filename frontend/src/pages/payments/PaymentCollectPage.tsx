@@ -202,6 +202,20 @@ export default function PaymentCollectPage() {
     setInstallment(installmentRows[0]!.n);
   }, [installmentRows, installment]);
 
+  // Bu bankada tek taksit seçeneği varsa otomatik seçili gelir; birden fazla varsa kullanıcı seçer
+  const autoPickRef = useRef(false);
+  useEffect(() => {
+    if (!bank || ratesLoading || cardDigits.length < 6) return;
+    if (installmentRows.length === 1) {
+      autoPickRef.current = true;
+      setInstallment(installmentRows[0]!.n);
+      setInstallmentTouched(true);
+    } else if (autoPickRef.current && installmentTouched) {
+      autoPickRef.current = false;
+      setInstallmentTouched(false);
+    }
+  }, [installmentRows, bank, ratesLoading, cardDigits.length, installmentTouched]);
+
   function flash(msg: string) {
     setToast(msg);
   }
@@ -227,6 +241,7 @@ export default function PaymentCollectPage() {
   }
 
   function pickInstallment(n: number) {
+    autoPickRef.current = false;
     setInstallment(n);
     setInstallmentTouched(true);
   }

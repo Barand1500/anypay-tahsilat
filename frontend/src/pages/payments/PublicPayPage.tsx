@@ -384,7 +384,22 @@ export default function PublicPayPage() {
     setInstallment(pricedInstallments[0]!.n);
   }, [pricedInstallments, installment]);
 
+  // Bu bankada tek taksit seçeneği varsa otomatik seçili gelir; birden fazla varsa kullanıcı seçer
+  const autoPickRef = useRef(false);
+  useEffect(() => {
+    if (!bank || ratesLoading || cardDigits.length < 6) return;
+    if (pricedInstallments.length === 1) {
+      autoPickRef.current = true;
+      setInstallment(pricedInstallments[0]!.n);
+      setInstallmentTouched(true);
+    } else if (autoPickRef.current && installmentTouched) {
+      autoPickRef.current = false;
+      setInstallmentTouched(false);
+    }
+  }, [pricedInstallments, bank, ratesLoading, cardDigits.length, installmentTouched]);
+
   function pickInstallment(n: number) {
+    autoPickRef.current = false;
     setInstallment(n);
     setInstallmentTouched(true);
   }
