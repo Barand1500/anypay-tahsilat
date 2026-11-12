@@ -351,6 +351,12 @@ export async function resolveAgreementRates(opts: {
   if (!code) {
     const { resolvePosFallbackAgreementCode } = await import('./posAgreementsService.js');
     code = await resolvePosFallbackAgreementCode(rateBankId ?? null);
+    // Kartın bankası biliniyor ama kendi anlaşması / POS'u yok → ödemeyi çekecek varsayılan POS'un anlaşması
+    // (komisyonu işyeri o bankaya öder). Banka hiç bilinmiyorsa (BIN yok) tek çekim kalır.
+    if (!code && (rateBankId != null || rateBankName)) {
+      const def = await resolveDefaultPosRatesBank();
+      if (def && def.bankId !== rateBankId) code = await resolvePosFallbackAgreementCode(def.bankId);
+    }
   }
   if (!code) {
     return { agreementCode: null, bankId: null, bankName: null, rows: [], availableSegments: [] };
