@@ -67,6 +67,8 @@ export type PublicPaymentRow = {
   customerId: string;
   amount: number;
   commission: number;
+  /** Kısmi/tam iade ile bankaya iade edilen toplam (iptal hariç) */
+  refundedAmount: number;
   archived: boolean;
   branch: string;
   branchId: string;
@@ -313,6 +315,7 @@ function buildOperationHistory(
     bankRef?: string;
     bankCode?: string;
     bankSuccess?: boolean;
+    tutar?: number;
   }> = [];
   if (r.iptalIadeHareket) {
     try {
@@ -329,7 +332,7 @@ function buildOperationHistory(
       at: typeof e.tarih === 'string' && e.tarih.trim() ? e.tarih : at,
       operation: tip === '2' ? 'İADE' : 'İPTAL',
       status: e.bankSuccess === false ? 'BAŞARISIZ' : 'TAMAMLANDI',
-      amount,
+      amount: typeof e.tutar === 'number' && e.tutar > 0 ? e.tutar : amount,
       referenceNo: (e.bankRef || referenceNo || '').trim(),
       authCode: (e.bankCode || authCode || '').trim(),
     });
@@ -381,6 +384,29 @@ function cancelKind(raw: string | null | undefined): 'iptal' | 'iade' {
   }
   if (raw.includes('"tip":"2"') || raw.includes("'tip':'2'")) return 'iade';
   return 'iptal';
+}
+
+type ReverseEntry = { tip?: string; tutar?: number; bankSuccess?: boolean };
+
+function parseReverseEntries(raw: string | null | undefined): ReverseEntry[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as ReverseEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Bankaca onaylanan iadelerin toplamı (tip "2"; iptal sayılmaz) */
+function refundedTotalOf(raw: string | null | undefined): number {
+  let sum = 0;
+  for (const e of parseReverseEntries(raw)) {
+    if (String(e.tip ?? '1') !== '2' || e.bankSuccess === false) continue;
+    const t = Number(e.tutar);
+    if (Number.isFinite(t) && t > 0) sum += t;
+  }
+  return Math.round(sum * 100) / 100;
 }
 
 function statusOf(durum: number, iptalIade: string | null): TxStatus {
@@ -571,6 +597,7 @@ async function hydrate(
       customerId: r.musteriId != null ? String(r.musteriId) : '',
       amount,
       commission,
+      refundedAmount: Math.round(refundedTotalOf(r.iptalIadeHareket) * 100) / 100,
       archived: Boolean(r.arsiv),
       branch: (br?.adi || '').trim() || '—',
       branchId: r.subeDepartmanId != null ? String(r.subeDepartmanId) : '',
@@ -1219,16 +1246,58 @@ export async function setPaymentArchived(id: number, archived: boolean): Promise
   return getPayment(id);
 }
 
+/** Aynı hareket için aynı anda iki iade isteği başlamasın (aşımı önler) */
+const reversingPayments = new Set<number>();
+
+/**
+ * İptal / iade. amount verilmezse kalan tutarın tamamı iade edilir.
+ * Kısmi iade: toplam iade ödenen tutarı aşamaz; hareket tüm tutar iade edilene kadar "Ödendi" kalır.
+ */
 export async function reversePayment(
   id: number,
   actorUserId: number,
+  amount?: number | null,
+): Promise<PublicPaymentRow> {
+  if (reversingPayments.has(id)) {
+    throw new PaymentsError('Bu hareket için bir iade işlemi zaten sürüyor; birkaç saniye sonra tekrar deneyin');
+  }
+  reversingPayments.add(id);
+  try {
+    return await reversePaymentInner(id, actorUserId, amount ?? null);
+  } finally {
+    reversingPayments.delete(id);
+  }
+}
+
+async function reversePaymentInner(
+  id: number,
+  actorUserId: number,
+  amountInput: number | null,
 ): Promise<PublicPaymentRow> {
   const row = await prisma.odeme.findFirst({ where: { id } });
   if (!row) throw new PaymentsError('Hareket bulunamadı');
   if (row.durum !== 1) throw new PaymentsError('Yalnızca ödenmiş hareketler iptal/iade edilebilir');
 
   const at = row.tarih || new Date();
-  const asVoid = isVoidWindowOpen(at);
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const total = r2(Number(row.gercekTutar ?? row.tutar) || 0);
+  const refundedBefore = refundedTotalOf(row.iptalIadeHareket);
+  const remaining = r2(total - refundedBefore);
+  if (!(remaining > 0.004)) {
+    throw new PaymentsError('Bu hareket için iade edilebilir tutar kalmadı');
+  }
+  const requested = amountInput == null ? remaining : r2(Number(amountInput));
+  if (!Number.isFinite(requested) || requested <= 0) {
+    throw new PaymentsError('Geçerli bir iade tutarı girin');
+  }
+  if (requested > remaining + 0.004) {
+    throw new PaymentsError(
+      `İade tutarı iade edilebilir tutarı (${remaining.toFixed(2).replace('.', ',')}) aşamaz`,
+    );
+  }
+  // Aynı gün + tüm tutar + önceden iade yok → iptal (void); aksi halde iade
+  const isFull = refundedBefore === 0 && Math.abs(requested - total) < 0.005;
+  const asVoid = isVoidWindowOpen(at) && isFull;
   const tip = asVoid ? '1' : '2';
   const kind = asVoid ? ('void' as const) : ('refund' as const);
 
@@ -1265,7 +1334,7 @@ export async function reversePayment(
       const central = await reverseCentralPayment({
         orderId: row.odemeNo,
         kind,
-        amount: Number(row.gercekTutar ?? row.tutar) || undefined,
+        amount: requested,
         referenceCode: paymentMeta.referenceCode,
         bankOrderId: paymentMeta.bankOrderId,
         clientIp: row.ip || undefined,
@@ -1318,7 +1387,7 @@ export async function reversePayment(
         pos,
         orderId: row.odemeNo,
         kind,
-        amount: Number(row.gercekTutar ?? row.tutar) || undefined,
+        amount: requested,
         clientIp: row.ip || undefined,
         referenceCode: paymentMeta.referenceCode,
         bankOrderId: paymentMeta.bankOrderId || row.odemeNo,
@@ -1358,6 +1427,7 @@ export async function reversePayment(
 
   const entry = {
     tip,
+    tutar: requested,
     tarih: new Date().toISOString(),
     kullaniciId: actorUserId,
     ...(bankReverse
@@ -1380,10 +1450,12 @@ export async function reversePayment(
     }
   }
 
+  // Tüm tutar iade/iptal edildiyse hareket kapanır; kısmi iadede "Ödendi" kalır
+  const closes = asVoid || r2(refundedBefore + requested) >= total - 0.005;
   await prisma.odeme.update({
     where: { id },
     data: {
-      durum: 2,
+      durum: closes ? 2 : 1,
       iptalIadeHareket: JSON.stringify([entry, ...prev]),
     },
   });

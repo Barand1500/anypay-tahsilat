@@ -24,6 +24,7 @@ import {
   type TxStatus,
 } from './transactionTypes';
 import { exportTransactionsCsv, exportTransactionsXlsx } from './transactionExports';
+import { maskMoneyInput, parseTrMoney } from '../payments/mockBanks';
 
 const PAGE_MIN = 5;
 const PAGE_MAX = 50;
@@ -276,7 +277,7 @@ export default function TransactionsPage() {
     setReverseTx(tx);
   }
 
-  async function confirmReverse() {
+  async function confirmReverse(amount: number) {
     if (!reverseTx || !token) return;
     if (!guard('m-hareketler', 'remove', 'Hareketler')) {
       setReverseTx(null);
@@ -286,7 +287,7 @@ export default function TransactionsPage() {
     try {
       const updated = await api.post<ApiTx>(
         `/api/payments/${reverseTx.dbId}/reverse`,
-        {},
+        { amount },
         token,
       );
       setRows((prev) => {
@@ -299,7 +300,9 @@ export default function TransactionsPage() {
       flash(
         updated.status === 'cancelled'
           ? `İptal bankaya iletildi, onaylandı — ${updated.id}. Karta yansıması bankaya göre 1-3 iş günü sürebilir.`
-          : `İade bankaya iletildi, onaylandı — ${updated.id}. Karta yansıması bankaya göre 1-7 iş günü sürebilir.`,
+          : updated.status === 'paid'
+            ? `Kısmi iade bankaya iletildi, onaylandı — ${updated.id} · ${formatMoneyDisplay(amount)}. Karta yansıması bankaya göre 1-7 iş günü sürebilir.`
+            : `İade bankaya iletildi, onaylandı — ${updated.id}. Karta yansıması bankaya göre 1-7 iş günü sürebilir.`,
       );
     } catch (err) {
       flash(err instanceof Error ? err.message : 'İptal/iade yapılamadı');
@@ -613,6 +616,11 @@ export default function TransactionsPage() {
                       className="text-[13px] font-medium tabular-nums text-[var(--panel-ink)]"
                     />
                     {tx.status !== 'paid' ? <StatusBadge status={tx.status} /> : null}
+                    {tx.status === 'paid' && (tx.refundedAmount ?? 0) > 0 ? (
+                      <span className="mt-0.5 inline-flex rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-400">
+                        KISMİ İADE · {formatMoneyDisplay(tx.refundedAmount ?? 0)}
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="min-w-0">
@@ -671,7 +679,7 @@ export default function TransactionsPage() {
 
                   <div className="flex items-start justify-end gap-1.5">
                     {tx.status === 'paid' ? (
-                      isVoidWindowOpen(tx.at) ? (
+                      isVoidWindowOpen(tx.at) && !(tx.refundedAmount && tx.refundedAmount > 0) ? (
                         <IconBtn
                           title="İptal Et"
                           bg="bg-rose-100 dark:bg-rose-500/20"
@@ -751,13 +759,15 @@ export default function TransactionsPage() {
         <ReverseTxModal
           id={reverseTx.id}
           title={reverseTx.customerTitle}
-          mode={isVoidWindowOpen(reverseTx.at) ? 'void' : 'refund'}
+          total={reverseTx.amount}
+          refunded={reverseTx.refundedAmount ?? 0}
+          voidWindow={isVoidWindowOpen(reverseTx.at)}
           busy={busyId === reverseTx.dbId}
           onCancel={() => {
             if (busyId == null) setReverseTx(null);
           }}
-          onConfirm={() => {
-            void confirmReverse();
+          onConfirm={(amount) => {
+            void confirmReverse(amount);
           }}
         />
       ) : null}
@@ -774,20 +784,34 @@ export default function TransactionsPage() {
 function ReverseTxModal({
   id,
   title,
-  mode,
+  total,
+  refunded,
+  voidWindow,
   busy,
   onCancel,
   onConfirm,
 }: {
   id: string;
   title: string;
-  mode: 'void' | 'refund';
+  /** Müşteriden çekilen tutar */
+  total: number;
+  /** Daha önce iade edilen */
+  refunded: number;
+  /** Aynı gün (iptal penceresi açık) */
+  voidWindow: boolean;
   busy?: boolean;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: (amount: number) => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const asVoid = mode === 'void';
+  const remaining = Math.max(0, Math.round((total - refunded) * 100) / 100);
+  const [amountText, setAmountText] = useState(() => formatMoneyTr(remaining));
+  const amount = parseTrMoney(amountText);
+  const overMax = amount > remaining + 0.004;
+  const invalid = !(amount > 0) || overMax;
+  // Aynı gün + tüm tutar + daha önce iade yok → iptal; aksi halde iade
+  const asVoid = voidWindow && refunded === 0 && Math.abs(amount - total) < 0.005;
+  const partial = !invalid && amount < remaining - 0.004;
 
   useEffect(() => {
     const el = panelRef.current;
@@ -836,17 +860,89 @@ function ReverseTxModal({
           {asVoid ? <CancelIcon large /> : <RefundIcon large />}
         </div>
         <h2 className="text-center text-lg font-bold text-[var(--panel-ink)]">
-          {asVoid ? 'Hareketi iptal et?' : 'Hareketi iade et?'}
+          {asVoid ? 'Hareketi iptal et?' : partial ? 'Kısmi iade yap?' : 'Hareketi iade et?'}
         </h2>
         <p className="mt-2 text-center text-sm text-[var(--panel-muted)]">
           <span className="font-semibold text-[var(--panel-ink)]">{id}</span>
           <br />
           {title}
         </p>
+
+        <div className="mt-4 rounded-xl border border-[var(--panel-line)] bg-[var(--panel-surface)]/60 p-3 text-[12px]">
+          <div className="flex items-center justify-between text-[var(--panel-muted)]">
+            <span>Ödenen tutar</span>
+            <span className="font-semibold tabular-nums text-[var(--panel-ink)]">{formatMoneyDisplay(total)}</span>
+          </div>
+          {refunded > 0 ? (
+            <div className="mt-1 flex items-center justify-between text-[var(--panel-muted)]">
+              <span>Daha önce iade edilen</span>
+              <span className="font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                {formatMoneyDisplay(refunded)}
+              </span>
+            </div>
+          ) : null}
+          <div className="mt-1 flex items-center justify-between text-[var(--panel-muted)]">
+            <span>İade edilebilir en çok</span>
+            <span className="font-semibold tabular-nums text-[var(--panel-ink)]">{formatMoneyDisplay(remaining)}</span>
+          </div>
+        </div>
+
+        <label className="mt-4 block text-[12px] font-semibold text-[var(--panel-ink)]" htmlFor="reverse-amount">
+          {asVoid ? 'İptal edilecek tutar' : 'İade edilecek tutar'}
+        </label>
+        <div className="mt-1.5 flex items-stretch gap-2">
+          <div
+            className={[
+              'flex min-w-0 flex-1 items-center rounded-xl border bg-[var(--panel-bg)] px-3 transition',
+              invalid ? 'border-rose-400' : 'border-[var(--panel-line)] focus-within:border-[var(--color-brand-500)]',
+            ].join(' ')}
+          >
+            <input
+              id="reverse-amount"
+              autoFocus
+              disabled={busy}
+              inputMode="decimal"
+              autoComplete="off"
+              value={amountText}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => setAmountText(maskMoneyInput(e.target.value))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !invalid && !busy) onConfirm(amount);
+              }}
+              className="w-full min-w-0 bg-transparent py-2.5 text-right text-lg font-bold tabular-nums text-[var(--panel-ink)] outline-none"
+            />
+            <span className="ml-2 text-sm font-semibold text-[var(--panel-muted)]">₺</span>
+          </div>
+          <button
+            type="button"
+            disabled={busy || Math.abs(amount - remaining) < 0.005}
+            onClick={() => setAmountText(formatMoneyTr(remaining))}
+            className="shrink-0 rounded-xl border border-[var(--panel-line)] px-3 text-xs font-semibold text-[var(--panel-ink)] transition hover:bg-[var(--panel-hover)] disabled:opacity-40"
+          >
+            Tamamı
+          </button>
+        </div>
+        <p
+          className={[
+            'mt-1.5 min-h-[1.1rem] text-[11px]',
+            invalid ? 'text-rose-500' : 'text-[var(--panel-muted)]',
+          ].join(' ')}
+        >
+          {overMax
+            ? `En fazla ${formatMoneyDisplay(remaining)} iade edilebilir.`
+            : !(amount > 0)
+              ? 'İade tutarını girin.'
+              : partial
+                ? `İadeden sonra iade edilebilir ${formatMoneyDisplay(Math.round((remaining - amount) * 100) / 100)} kalır; hareket "Ödendi" olarak kalır.`
+                : ''}
+        </p>
+
         <p className="mt-2 text-center text-[12px] leading-snug text-[var(--panel-muted)]">
           {asVoid
             ? 'Aynı gün (gün sonu öncesi) işlemler iptal edilir. Banka iptali anında onaylar; tutarın kartın limitine dönmesi kart bankasına göre birkaç saatten 1-3 iş gününe kadar sürebilir.'
-            : 'Gün sonu geçmiş işlemler iade edilir. Banka isteği anında kabul eder; tutarın karta yansıması kart bankasına göre genellikle 1-7 iş günü sürer.'}
+            : voidWindow && refunded === 0
+              ? 'Tutarın tamamı girilirse işlem iptal edilir; daha azı girilirse kısmi iade yapılır. Karta yansıması kart bankasına göre genellikle 1-7 iş günü sürer.'
+              : 'Banka isteği anında kabul eder; tutarın karta yansıması kart bankasına göre genellikle 1-7 iş günü sürer.'}
         </p>
         <div className="mt-5 flex gap-2">
           <button
@@ -859,14 +955,14 @@ function ReverseTxModal({
           </button>
           <button
             type="button"
-            disabled={busy}
-            onClick={onConfirm}
+            disabled={busy || invalid}
+            onClick={() => onConfirm(amount)}
             className={[
-              'flex-1 rounded-xl py-2.5 text-sm font-semibold text-white disabled:opacity-60',
+              'flex-1 rounded-xl py-2.5 text-sm font-semibold text-white disabled:opacity-50',
               asVoid ? 'bg-rose-600' : 'bg-amber-600',
             ].join(' ')}
           >
-            {busy ? 'İşleniyor…' : asVoid ? 'İptal Et' : 'İade Et'}
+            {busy ? 'İşleniyor…' : asVoid ? 'İptal Et' : partial ? 'Kısmi İade Et' : 'İade Et'}
           </button>
         </div>
       </div>

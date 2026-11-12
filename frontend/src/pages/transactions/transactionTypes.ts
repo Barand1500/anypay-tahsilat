@@ -41,6 +41,8 @@ export type Transaction = {
   customerId: string;
   amount: number;
   commission: number;
+  /** Bankaya iade edilen toplam (kısmi iade) */
+  refundedAmount?: number;
   archived: boolean;
   branch: string;
   branchId?: string;

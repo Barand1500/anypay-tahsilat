@@ -192,13 +192,22 @@ paymentsRouter.post('/:id/reverse', async (req: AuthedRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isFinite(id)) return sendError(res, 400, 'Geçersiz hareket');
   try {
-    const data = await reversePayment(id, req.auth!.sub);
-    const label = data.status === 'cancelled' ? 'iptal' : 'iade';
-    await writePanelLog(req.auth!.sub, `Hareket ${label} — #${data.id}`);
+    const rawAmount = (req.body as { amount?: unknown } | undefined)?.amount;
+    const amount = rawAmount == null || rawAmount === '' ? null : Number(rawAmount);
+    if (amount != null && (!Number.isFinite(amount) || amount <= 0)) {
+      return sendError(res, 400, 'Geçerli bir iade tutarı girin');
+    }
+    const data = await reversePayment(id, req.auth!.sub, amount);
+    const partial = data.status === 'paid';
+    const label = data.status === 'cancelled' ? 'iptal' : partial ? 'kısmi iade' : 'iade';
+    await writePanelLog(
+      req.auth!.sub,
+      `Hareket ${label} — #${data.id}${amount != null ? ` · ${amount.toFixed(2)}` : ''}`,
+    );
     return sendSuccess(
       res,
       data,
-      data.status === 'cancelled' ? 'İptal edildi' : 'İade edildi',
+      data.status === 'cancelled' ? 'İptal edildi' : partial ? 'Kısmi iade yapıldı' : 'İade edildi',
     );
   } catch (err) {
     if (err instanceof PaymentsError) return sendError(res, 400, err.message);
