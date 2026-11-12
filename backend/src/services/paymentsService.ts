@@ -759,6 +759,12 @@ export async function createPayment(input: CreatePaymentInput): Promise<PublicPa
     ? amountTry * (1 + commissionPct / 100)
     : amountTry;
 
+  // Banka komisyonu TL tutarı: komisyon dahilse müşteriye eklenen kısım, değilse işyerinin üstlendiği (tutar × oran)
+  const commissionAmount =
+    commissionPct > 0
+      ? Math.round((input.commissionIncluded ? chargedAmount - amountTry : (amountTry * commissionPct) / 100) * 100) / 100
+      : 0;
+
   const istekNo = (input.istekNo || '').trim() || null;
 
   // ========== Api AÇIK (central) — yerel else'e dokunma ==========
@@ -824,7 +830,7 @@ export async function createPayment(input: CreatePaymentInput): Promise<PublicPa
         taksit: installment,
         taksitOran: commissionPct || null,
         taksitDetay: cardBinMeta,
-        bankaKomisyonu: commissionPct || null,
+        bankaKomisyonu: commissionAmount > 0 ? commissionAmount : null,
         tahsilGunu: collectionDay?.slice(0, 255) ?? null,
         blokeGunu: blockDay?.slice(0, 255) ?? null,
         odemeNo,
@@ -980,7 +986,7 @@ export async function createPayment(input: CreatePaymentInput): Promise<PublicPa
       taksit: installment,
       taksitOran: commissionPct || null,
       taksitDetay: cardBinMeta,
-      bankaKomisyonu: commissionPct || null,
+      bankaKomisyonu: commissionAmount > 0 ? commissionAmount : null,
       tahsilGunu: collectionDay?.slice(0, 255) ?? null,
       blokeGunu: blockDay?.slice(0, 255) ?? null,
       odemeNo,
