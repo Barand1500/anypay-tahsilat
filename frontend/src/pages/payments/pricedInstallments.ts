@@ -143,6 +143,42 @@ function toDisplayBank(
   };
 }
 
+const BANK_ALIASES: Array<{ key: string; hints: string[] }> = [
+  { key: 'akbank', hints: ['akbank'] },
+  { key: 'garanti', hints: ['garanti'] },
+  { key: 'isbank', hints: ['isbank', 'is bank', 'is bankasi'] },
+  { key: 'yapikredi', hints: ['yapi kredi', 'yapikredi', 'yapi ve kredi'] },
+  { key: 'turkiyefinans', hints: ['turkiye finans'] },
+  { key: 'qnb', hints: ['qnb', 'finansbank'] },
+  { key: 'ziraat', hints: ['ziraat'] },
+  { key: 'halkbank', hints: ['halk'] },
+  { key: 'vakifbank', hints: ['vakif'] },
+  { key: 'denizbank', hints: ['deniz'] },
+  { key: 'teb', hints: ['teb', 'turk ekonomi', 'ekonomi bank'] },
+  { key: 'ing', hints: ['ing'] },
+  { key: 'hsbc', hints: ['hsbc'] },
+  { key: 'kuveytturk', hints: ['kuveyt'] },
+  { key: 'fibabanka', hints: ['fiba'] },
+  { key: 'odeabank', hints: ['odea'] },
+  { key: 'sekerbank', hints: ['seker'] },
+  { key: 'anadolubank', hints: ['anadolu'] },
+  { key: 'alternatif', hints: ['alternatif'] },
+  { key: 'albaraka', hints: ['albaraka'] },
+  { key: 'tosla', hints: ['tosla'] },
+];
+
+/** Banka adındaki takma ad anahtarı (sunucudaki ile aynı liste) */
+function aliasKey(name: string): string | null {
+  const text = ` ${normalizeBankText(name)} `;
+  let best: { key: string; length: number } | null = null;
+  for (const alias of BANK_ALIASES) {
+    for (const hint of alias.hints) {
+      if (text.includes(` ${hint}`) && (!best || hint.length > best.length)) best = { key: alias.key, length: hint.length };
+    }
+  }
+  return best?.key ?? null;
+}
+
 /** Sunucudaki gibi kısa/uzun ad karşılaştırması (boşluk ve noktalama yok sayılır) */
 function normBankKey(v: string): string {
   return normalizeBankText(v).replace(/ /g, '');
@@ -162,10 +198,20 @@ function resolvePaymentPosBank(
   const wanted = normBankKey(cardBank.binName || cardBank.fullName || cardBank.name);
   if (!wanted) return null;
   const nameOf = (b: { name: string; shortName: string }) => [normBankKey(b.name), normBankKey(b.shortName)];
-  const exact = banks.filter((b) => nameOf(b).includes(wanted));
-  const matches = exact.length
-    ? exact
-    : banks.filter((b) => nameOf(b).some((n) => n && (n.includes(wanted) || wanted.includes(n))));
+  // Sunucudaki sıra: birebir ad → takma ad (Finansbank ↔ QNB) → içinde geçme. Birden fazla aday kalırsa aktif POS'u olan banka tercih edilir.
+  const prefer = (list: typeof banks) => {
+    const withPos = list.filter((b) => b.hasPos);
+    return withPos.length ? withPos : list;
+  };
+  let matches = banks.filter((b) => nameOf(b).includes(wanted));
+  if (!matches.length) {
+    const key = aliasKey(cardBank.binName || cardBank.fullName || cardBank.name);
+    if (key) matches = banks.filter((b) => aliasKey(b.name) === key || aliasKey(b.shortName) === key);
+  }
+  if (!matches.length) {
+    matches = banks.filter((b) => nameOf(b).some((n) => n && (n.includes(wanted) || wanted.includes(n))));
+  }
+  matches = prefer(matches);
   if (matches.length !== 1) return null;
   const bank = matches[0]!;
   const posBanks = getPosBanks();

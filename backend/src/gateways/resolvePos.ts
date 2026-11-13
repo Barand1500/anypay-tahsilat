@@ -12,6 +12,7 @@ import { looksLikeVakifBank } from './adapters/vakifbank.js';
 import { looksLikeYapiKredi } from './adapters/yapikredi.js';
 import { hintsForKey, matchBinKey, normalizeBankText } from './binCatalog.js';
 import { lookupBinByCard } from '../services/binsService.js';
+import { resolveBankIdByName } from '../lib/bankMatch.js';
 import { resolveRedirectBankId } from '../services/commonVirtualPosService.js';
 import type { PosCredentials } from './types.js';
 
@@ -295,7 +296,8 @@ export async function resolvePosForPayment(opts: {
     return loadPosForBank(dbHit.bankId);
   }
   if (dbHit?.bankName) {
-    const byName = await findBankIdByHints([dbHit.bankName]);
+    // Önce panel bankasına ad/takma ad eşleştirmesi (Finansbank → QNB; aktif POS'u olan tercih edilir), olmazsa eski ipucu araması
+    const byName = (await resolveBankIdByName(dbHit.bankName)) ?? (await findBankIdByHints([dbHit.bankName]));
     if (byName != null) return loadPosForBank(byName);
   }
 

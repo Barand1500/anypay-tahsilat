@@ -320,16 +320,21 @@ export async function resolveRatesTargetBank(opts: {
 
   if (bankId == null && bankName) {
     try {
-      const banks = await prisma.banka.findMany({
-        where: notRemoved(),
-        select: { id: true, adi: true, kisaAdi: true },
-      });
-      const needle = normalizeBankHint(bankName);
-      const hit = banks.find((b) => {
-        const blob = normalizeBankHint(`${b.adi} ${b.kisaAdi}`);
-        return Boolean(needle && blob && (blob.includes(needle) || needle.includes(blob)));
-      });
-      if (hit) bankId = hit.id;
+      // Ad / takma ad eşleştirmesi (Finansbank → QNB); aktif POS'u olan banka tercih edilir
+      const { resolveBankIdByName } = await import('../lib/bankMatch.js');
+      bankId = await resolveBankIdByName(bankName);
+      if (bankId == null) {
+        const banks = await prisma.banka.findMany({
+          where: notRemoved(),
+          select: { id: true, adi: true, kisaAdi: true },
+        });
+        const needle = normalizeBankHint(bankName);
+        const hit = banks.find((b) => {
+          const blob = normalizeBankHint(`${b.adi} ${b.kisaAdi}`);
+          return Boolean(needle && blob && (blob.includes(needle) || needle.includes(blob)));
+        });
+        if (hit) bankId = hit.id;
+      }
     } catch {
       /* isimden id çözülemezse devam */
     }
