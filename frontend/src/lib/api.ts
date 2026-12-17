@@ -2,7 +2,17 @@ type ApiEnvelope<T> = {
   success: boolean;
   message?: string;
   data?: T;
+  code?: string;
+  details?: unknown;
 };
+
+/** Sunucu 403 LICENSE_INVALID döndüğünde LicenseGate'e haber verilir */
+export const LICENSE_INVALID_EVENT = 'license:invalid';
+
+function notifyLicenseInvalid(status: number, json: ApiEnvelope<unknown>) {
+  if (status !== 403 || json.code !== 'LICENSE_INVALID') return;
+  window.dispatchEvent(new CustomEvent(LICENSE_INVALID_EVENT, { detail: json.details ?? null }));
+}
 
 /** Statik yayın / API yok — yanıt JSON değil */
 export class ApiUnavailableError extends Error {
@@ -38,6 +48,7 @@ async function request<T>(
   }
 
   if (!res.ok || !json.success) {
+    notifyLicenseInvalid(res.status, json);
     throw new Error(json.message || 'İstek başarısız');
   }
 
@@ -76,6 +87,7 @@ export const api = {
       throw new ApiUnavailableError();
     }
     if (!res.ok || !json.success) {
+      notifyLicenseInvalid(res.status, json);
       throw new Error(json.message || 'İstek başarısız');
     }
     return json.data as T;

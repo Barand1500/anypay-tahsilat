@@ -33,6 +33,7 @@ import { paymentRequestsRouter } from './routes/paymentRequests.js';
 import { payPublicRouter } from './routes/payPublic.js';
 import { webhooksWhatsappRouter } from './routes/webhooksWhatsapp.js';
 import { supportRouter } from './routes/support.js';
+import { adminLicenseRouter, licenseGuard, publicLicenseRouter } from './routes/license.js';
 import { sendError } from './utils/response.js';
 import { UPLOADS_ROOT } from './services/settingsService.js';
 import { ensureSchema } from './lib/ensureSchema.js';
@@ -54,6 +55,11 @@ app.use('/uploads', express.static(UPLOADS_ROOT));
 app.get('/api/health', (_req, res) => {
   res.json({ success: true, data: { ok: true, service: 'anypay-tahsilat' } });
 });
+
+// Lisans: durum/aktivasyon uçları korumadan önce; ardından /api altı lisans koruması
+app.use('/api/public/license', publicLicenseRouter);
+app.use('/api', licenseGuard);
+app.use('/api/license', adminLicenseRouter);
 
 app.use('/api/auth', authRouter);
 app.use('/api/modules', modulesRouter);

@@ -18,6 +18,8 @@ export const SETTINGS_SUBNAV: SettingsSubnavItem[] = [
   { to: '/ayarlar/dekont', label: 'Dekont Ayarları', ready: true },
   { to: '/ayarlar/sablon-degiskenleri', label: 'Şablon Değişkenleri', ready: true },
   { to: '/ayarlar/erp', label: 'ERP Entegrasyon', ready: true },
+  /** Katalogda modülü yok → yalnızca yönetici görür */
+  { to: '/ayarlar/lisans', label: 'Lisans', ready: true },
 ];
 
 export type GeneralSettings = {

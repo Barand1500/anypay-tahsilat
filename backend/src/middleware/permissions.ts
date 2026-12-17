@@ -123,6 +123,30 @@ async function userHasPerm(
   return Boolean(page[action]);
 }
 
+/** Yalnızca yönetici (yükseltilmiş) roller — lisans gibi sistem ayarları için */
+export async function requireAdminRole(req: AuthedRequest, res: Response, next: NextFunction) {
+  if (!req.auth?.sub) return sendError(res, 401, 'Oturum gerekli');
+  try {
+    const user = await prisma.user.findFirst({
+      where: { id: req.auth.sub, OR: [{ remove: null }, { remove: false }] },
+      select: { rolId: true },
+    });
+    const role = user?.rolId
+      ? await prisma.rol.findFirst({
+          where: { id: user.rolId, OR: [{ remove: null }, { remove: false }] },
+          select: { yetki: true, code: true },
+        })
+      : null;
+    if (!role || !isElevatedRole(role.yetki, role.code)) {
+      return sendError(res, 403, 'Bu işlem yalnızca yöneticiye açıktır');
+    }
+    return next();
+  } catch (err) {
+    console.error('[perm]', err);
+    return sendError(res, 500, 'Yetki kontrolü başarısız');
+  }
+}
+
 /**
  * Modül yetkisi — HTTP metodundan aksiyon türetir
  * (GET→view, POST/PATCH→save, DELETE→remove).

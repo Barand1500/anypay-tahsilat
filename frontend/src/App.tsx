@@ -56,6 +56,7 @@ import PaymentPageSettingsPage from './pages/settings/PaymentPageSettingsPage';
 import DekontSettingsPage from './pages/settings/DekontSettingsPage';
 import TemplateVariablesPage from './pages/settings/TemplateVariablesPage';
 import ErpSettingsPage from './pages/settings/ErpSettingsPage';
+import LicenseSettingsPage from './pages/settings/LicenseSettingsPage';
 import RolesPage from './pages/roles/RolesPage';
 import UserDetailPage from './pages/users/UserDetailPage';
 import UsersPage from './pages/users/UsersPage';
@@ -189,6 +190,7 @@ export default function App() {
           <Route path="dekont" element={<DekontSettingsPage />} />
           <Route path="sablon-degiskenleri" element={<TemplateVariablesPage />} />
           <Route path="erp" element={<ErpSettingsPage />} />
+          <Route path="lisans" element={<LicenseSettingsPage />} />
           {/* Bilinmeyen ayarlar alt yolu → özet değil, genel ayarlar */}
           <Route path="*" element={<Navigate to="genel" replace />} />
         </Route>
