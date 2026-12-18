@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { randomInt } from 'node:crypto';
 import { prisma } from '../lib/prisma.js';
+import { assertStaffSeatAvailable } from './licenseService.js';
 
 export type UserStatus = 'Aktif' | 'Pasif';
 
@@ -289,6 +290,8 @@ export async function createPanelUser(input: {
   if (plain.length < 6) throw new UsersError('Şifre en az 6 karakter olmalı');
   const hash = await bcrypt.hash(plain, 13);
   const status: UserStatus = input.status === 'Pasif' ? 'Pasif' : 'Aktif';
+  // Lisans şablonunda kullanıcı sınırı varsa yeni aktif personel için yer kontrolü
+  if (status === 'Aktif') await assertStaffSeatAvailable();
 
   if (clash) {
     // Eski sürümlerde silme soft-delete idi. Benzersiz e-posta alanını koruyan
@@ -417,6 +420,10 @@ export async function updatePanelUser(
   }
 
   if (input.status !== undefined) {
+    // Pasif personeli tekrar aktif etmek lisans kullanıcı sınırına tabidir (müşteri hesapları hariç)
+    if (input.status === 'Aktif' && !existing.isVerified && existing.musteriId == null) {
+      await assertStaffSeatAvailable();
+    }
     data.isVerified = input.status === 'Aktif';
   }
 

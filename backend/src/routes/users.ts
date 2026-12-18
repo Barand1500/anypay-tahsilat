@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { requireModulePerm } from '../middleware/permissions.js';
@@ -11,6 +11,7 @@ import {
   updatePanelUser,
 } from '../services/usersService.js';
 import { writePanelLog } from '../services/logsService.js';
+import { LicenseUserLimitError } from '../services/licenseService.js';
 import { sendCustomerCredentialsMail } from '../lib/mail.js';
 import { sendError, sendSuccess } from '../utils/response.js';
 
@@ -20,6 +21,10 @@ usersRouter.use(requireAuth);
 usersRouter.use(requireModulePerm('/kullanicilar'));
 
 const statusSchema = z.enum(['Aktif', 'Pasif']);
+
+function sendLicenseLimit(res: Response, err: LicenseUserLimitError) {
+  return res.status(403).json({ success: false, code: err.code, message: err.message, maxUsers: err.maxUsers });
+}
 
 const upsertSchema = z.object({
   name: z.string().min(1, 'Ad soyad gerekli').max(255),
@@ -112,6 +117,7 @@ usersRouter.post('/', async (req: AuthedRequest, res) => {
       201,
     );
   } catch (err) {
+    if (err instanceof LicenseUserLimitError) return sendLicenseLimit(res, err);
     if (err instanceof UsersError) return sendError(res, 400, err.message);
     console.error(err);
     const code = (err as { code?: string })?.code;
@@ -137,6 +143,7 @@ usersRouter.patch('/:id', async (req: AuthedRequest, res) => {
     );
     return sendSuccess(res, data, 'Kullanıcı güncellendi');
   } catch (err) {
+    if (err instanceof LicenseUserLimitError) return sendLicenseLimit(res, err);
     if (err instanceof UsersError) return sendError(res, 400, err.message);
     console.error(err);
     return sendError(res, 500, 'Kullanıcı güncellenemedi');

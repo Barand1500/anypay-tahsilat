@@ -76,7 +76,16 @@ export function LicenseGate({ children }: { children: ReactNode }) {
     setState('open');
   }, []);
 
-  if (state === 'open') return <>{children}</>;
+  if (state === 'open') {
+    const demo = status?.valid ? status.features?.demo : undefined;
+    if (!demo?.active || isPublicCustomerPath(location.pathname)) return <>{children}</>;
+    return (
+      <>
+        <DemoBanner remainingDays={demo.remainingDays} />
+        {children}
+      </>
+    );
+  }
 
   if (state === 'loading') {
     return (
@@ -92,6 +101,50 @@ export function LicenseGate({ children }: { children: ReactNode }) {
 }
 
 /* ------------------------------------------------------------------ */
+
+const DEMO_BANNER_KEY = 'license-demo-banner-closed';
+
+/** Yalnızca demo lisansta: üstte ince, kapatılabilir bant (oturum boyunca kapalı kalır) */
+function DemoBanner({ remainingDays }: { remainingDays: number | null }) {
+  const [closed, setClosed] = useState(() => {
+    try {
+      return sessionStorage.getItem(DEMO_BANNER_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (closed) return null;
+  const text =
+    remainingDays == null
+      ? 'Demo Lisans'
+      : remainingDays <= 0
+        ? 'Demo Lisans — bugün sona eriyor'
+        : `Demo Lisans — ${remainingDays} gün kaldı`;
+  function close() {
+    try {
+      sessionStorage.setItem(DEMO_BANNER_KEY, '1');
+    } catch {
+      /* yok say */
+    }
+    setClosed(true);
+  }
+  return (
+    <div
+      role="status"
+      className="fixed inset-x-0 top-0 z-[13000] flex h-7 items-center justify-center gap-3 bg-amber-500 px-10 text-xs font-semibold text-white shadow-sm"
+    >
+      <span>{text}</span>
+      <button
+        type="button"
+        onClick={close}
+        aria-label="Bandı kapat"
+        className="absolute right-2 flex h-5 w-5 items-center justify-center rounded-full text-white/85 hover:bg-white/20 hover:text-white"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
 
 function ServiceUnavailable() {
   return (
@@ -149,6 +202,12 @@ const VIEWS: Record<Exclude<LicenseReason, 'OK'>, ReasonView> = {
     title: 'Lisans Hizmeti Kapalı',
     icon: ShieldAlertIcon,
     tone: 'bg-slate-500/15 text-slate-500 ring-slate-500/30',
+    variant: 'check',
+  },
+  IP_NOT_ALLOWED: {
+    title: 'IP Erişim Kısıtlaması',
+    icon: ShieldAlertIcon,
+    tone: 'bg-rose-500/15 text-rose-500 ring-rose-500/30',
     variant: 'check',
   },
   API_KEY_INVALID: {

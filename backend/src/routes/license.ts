@@ -2,8 +2,8 @@ import { Router, type Request } from 'express';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { requireAdminRole } from '../middleware/permissions.js';
 import { createRateLimiter, rateLimitIp } from '../middleware/rateLimit.js';
-import { createLicenseGuard, type LicenseActionResult } from '../lib/license/licenseCore.js';
-import { licenseManager } from '../services/licenseService.js';
+import { createLicenseGuard, publicLicenseStatus, type LicenseActionResult } from '../lib/license/licenseCore.js';
+import { licenseAdminInfo, licenseManager } from '../services/licenseService.js';
 import { writePanelLog } from '../services/logsService.js';
 import type { Response } from 'express';
 
@@ -19,30 +19,30 @@ const activateLimit = createRateLimiter({
 
 function sendResult(res: Response, result: LicenseActionResult, okMessage: string) {
   if (result.ok) {
-    res.json({ success: true, message: okMessage, data: result.status });
+    res.json({ success: true, message: okMessage, data: publicLicenseStatus(result.status) });
     return;
   }
   res.status(result.httpStatus).json({
     success: false,
     code: result.code,
     message: result.message,
-    details: result.status,
+    details: publicLicenseStatus(result.status),
   });
 }
 
 /** /api/public/license — oturumsuz, lisans korumasından muaf */
 export const publicLicenseRouter = Router();
 
-publicLicenseRouter.get('/', async (_req, res) => {
-  res.json({ success: true, data: await licenseManager.getStatus() });
+publicLicenseRouter.get('/', async (req, res) => {
+  res.json({ success: true, data: publicLicenseStatus(await licenseManager.statusFor(rateLimitIp(req))) });
 });
 
-publicLicenseRouter.post('/refresh', refreshLimit, async (_req, res) => {
-  res.json({ success: true, data: await licenseManager.getStatus(true) });
+publicLicenseRouter.post('/refresh', refreshLimit, async (req, res) => {
+  res.json({ success: true, data: publicLicenseStatus(await licenseManager.statusFor(rateLimitIp(req), true)) });
 });
 
 publicLicenseRouter.post('/activate', activateLimit, async (req, res) => {
-  const result = await licenseManager.activate(req.body?.expectedKey);
+  const result = await licenseManager.activate(req.body?.expectedKey, rateLimitIp(req));
   if (result.ok) await writePanelLog(null, 'Lisans anahtarı kilit ekranından doğrulanıp etkinleştirildi');
   sendResult(res, result, 'Lisans doğrulandı ve etkinleştirildi');
 });
@@ -52,17 +52,17 @@ export const adminLicenseRouter = Router();
 adminLicenseRouter.use(requireAuth, requireAdminRole);
 
 adminLicenseRouter.get('/info', async (_req, res) => {
-  res.json({ success: true, data: await licenseManager.adminInfo() });
+  res.json({ success: true, data: await licenseAdminInfo() });
 });
 
 adminLicenseRouter.put('/info', activateLimit, async (req: AuthedRequest, res) => {
-  const result = await licenseManager.updateKey(req.body?.expectedKey);
+  const result = await licenseManager.updateKey(req.body?.expectedKey, rateLimitIp(req));
   if (!result.ok) {
     sendResult(res, result, '');
     return;
   }
   await writePanelLog(req.auth?.sub, 'Lisans anahtarı güncellendi ve doğrulandı');
-  res.json({ success: true, message: 'Lisans doğrulandı ve kaydedildi', data: await licenseManager.adminInfo() });
+  res.json({ success: true, message: 'Lisans doğrulandı ve kaydedildi', data: await licenseAdminInfo() });
 });
 
 /**
@@ -72,8 +72,13 @@ adminLicenseRouter.put('/info', activateLimit, async (req: AuthedRequest, res) =
  */
 const EXEMPT_PREFIXES = ['/public/license', '/payments/3d', '/webhooks/whatsapp'];
 
-export const licenseGuard = createLicenseGuard(licenseManager, (req) => {
-  const p = (req as Request).path || '/';
-  if (p === '/health') return true;
-  return EXEMPT_PREFIXES.some((prefix) => p === prefix || p.startsWith(`${prefix}/`));
-});
+export const licenseGuard = createLicenseGuard(
+  licenseManager,
+  (req) => {
+    const p = (req as Request).path || '/';
+    if (p === '/health') return true;
+    return EXEMPT_PREFIXES.some((prefix) => p === prefix || p.startsWith(`${prefix}/`));
+  },
+  // nginx arkasında gerçek istemci IP'si (X-Real-IP / X-Forwarded-For son değer)
+  (req) => rateLimitIp(req as Request),
+);

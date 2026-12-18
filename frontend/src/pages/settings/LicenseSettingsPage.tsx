@@ -39,6 +39,79 @@ function remainingLabel(info: LicenseAdminInfo): string {
   return `${d} gün (${date})`;
 }
 
+function securityItems(sec: NonNullable<LicenseAdminInfo['features']>['security']): string[] {
+  const items: string[] = [];
+  if (sec.ipRestriction) {
+    items.push(sec.allowedIps.length ? `IP kısıtlaması (${sec.allowedIps.length} izinli IP)` : 'IP kısıtlaması (IP tanımlı değil)');
+  }
+  if (sec.onlineVerification) {
+    items.push(
+      sec.verificationPeriodDays != null
+        ? `Online doğrulama — çevrimdışı tolerans ${sec.verificationPeriodDays} gün`
+        : 'Online doğrulama',
+    );
+  }
+  if (sec.macCheck) items.push('MAC kontrolü');
+  if (sec.maxDevices != null) items.push(`En fazla ${sec.maxDevices} cihaz`);
+  return items.length ? items : ['Güvenlik şablonu tanımlı'];
+}
+
+/** Yalnızca lic'te tanımlı şablon özellikleri — yoksa hiçbir şey render etmez */
+function FeatureCards({ info }: { info: LicenseAdminInfo }) {
+  const f = info.features;
+  if (!f) return null;
+  const showUsers = f.maxUsers != null;
+  const showDemo = f.demo.active;
+  const showSec = f.security.enabled;
+  if (!showUsers && !showDemo && !showSec) return null;
+  const used = info.usage?.activeStaffCount ?? null;
+  const full = showUsers && used != null && used >= (f.maxUsers as number);
+  const pct = showUsers && used != null ? Math.min(100, Math.round((used / Math.max(1, f.maxUsers as number)) * 100)) : 0;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {showUsers ? (
+        <div className="rounded-xl border border-[var(--panel-line)] bg-[var(--panel-surface)] px-4 py-3">
+          <p className="text-xs font-semibold text-[var(--panel-muted)]">Kullanıcı Limiti</p>
+          <p className={['mt-1 text-sm font-bold', full ? 'text-rose-500' : 'text-[var(--panel-ink)]'].join(' ')}>
+            {used ?? '—'} / {f.maxUsers} aktif personel
+          </p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--panel-line)]">
+            <div
+              className={['h-full rounded-full', full ? 'bg-rose-500' : 'bg-[var(--color-brand-600)]'].join(' ')}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {full ? <p className="mt-1.5 text-xs text-rose-500">Sınıra ulaşıldı; yeni personel aktif edilemez.</p> : null}
+        </div>
+      ) : null}
+      {showDemo ? (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+          <p className="text-xs font-semibold text-amber-600">Lisans Türü</p>
+          <p className="mt-1 text-sm font-bold text-[var(--panel-ink)]">Demo</p>
+          <p className="mt-0.5 text-xs text-[var(--panel-muted)]">
+            {[
+              f.demo.days != null ? `${f.demo.days} günlük` : null,
+              f.demo.remainingDays != null ? `${f.demo.remainingDays} gün kaldı` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'Demo süresi'}
+          </p>
+        </div>
+      ) : null}
+      {showSec ? (
+        <div className="rounded-xl border border-[var(--panel-line)] bg-[var(--panel-surface)] px-4 py-3">
+          <p className="text-xs font-semibold text-[var(--panel-muted)]">Güvenlik Politikası</p>
+          <ul className="mt-1 space-y-0.5 text-sm font-semibold text-[var(--panel-ink)]">
+            {securityItems(f.security).map((t) => (
+              <li key={t}>• {t}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Ayarlar › Lisans — yalnızca yönetici. Sadece lisans anahtarı güncellenir;
  * alan adı sunucudan otomatik alınır, kaydetmeden önce lisans sunucusunda doğrulanır.
@@ -144,6 +217,8 @@ export default function LicenseSettingsPage() {
             ))}
           </dl>
         ) : null}
+
+        {info ? <FeatureCards info={info} /> : null}
 
         <form onSubmit={(e) => void save(e)} className="space-y-4 border-t border-[var(--panel-line)] pt-5">
           <TextInput

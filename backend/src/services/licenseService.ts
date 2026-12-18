@@ -74,3 +74,41 @@ export const licenseManager = new LicenseManager({
   config: licenseConfig,
   store: ayarlarLicenseStore,
 });
+
+/** Aktif panel personeli: silinmemiş, aktif (isVerified) ve müşteri hesabı olmayan kullanıcılar */
+export async function countActiveStaff(): Promise<number> {
+  return prisma.user.count({
+    where: { OR: [{ remove: null }, { remove: false }], isVerified: true, musteriId: null },
+  });
+}
+
+export async function licenseAdminInfo() {
+  const info = await licenseManager.adminInfo();
+  let activeStaffCount: number | null = null;
+  try {
+    activeStaffCount = await countActiveStaff();
+  } catch (err) {
+    console.warn('[license] aktif personel sayılamadı', err);
+  }
+  return { ...info, usage: { activeStaffCount } };
+}
+
+export class LicenseUserLimitError extends Error {
+  readonly code = 'LICENSE_USER_LIMIT_REACHED';
+  constructor(readonly maxUsers: number) {
+    super(`Lisans paketinizin maksimum kullanıcı sınırına (${maxUsers}) ulaştınız.`);
+    this.name = 'LicenseUserLimitError';
+  }
+}
+
+/**
+ * Yeni aktif personel eklenmeden / pasif personel aktif edilmeden önce çağrılır.
+ * Lisans kapalıysa veya şablonda kullanıcı sayısı özelliği yoksa (maxUsers = null) hiçbir şey yapmaz.
+ * Mevcut kullanıcıların girişini etkilemez.
+ */
+export async function assertStaffSeatAvailable(): Promise<void> {
+  const status = await licenseManager.getStatus();
+  const max = status.enabled ? status.features?.maxUsers ?? null : null;
+  if (max == null) return;
+  if ((await countActiveStaff()) >= max) throw new LicenseUserLimitError(max);
+}
